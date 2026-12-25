@@ -40,7 +40,7 @@ loginForm.addEventListener("submit", async (event) => {
   loginButton.disabled = true;
   loginButton.textContent = "Signing in…";
   try {
-   const response = await fetch("https://universal-fantasy-league-roan.vercel.app/api/player-login", {
+   const response = await fetch("https://universal-fantasy-league.vercel.app/api/player-login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, code })
