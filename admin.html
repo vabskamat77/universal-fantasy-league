@@ -10,6 +10,7 @@
 </head>
 <body>
 <main class="shell">
+
   <header class="brand">
     <img src="assets/ufl-logo.webp" alt="Universal logo" class="logo">
     <div>
@@ -19,23 +20,30 @@
     </div>
   </header>
 
+  <!-- ADMIN LOGIN -->
   <section id="admin-login" class="panel login-panel">
     <div class="section-heading">
       <span class="pill">ADMIN ACCESS</span>
       <h2>Administrator login</h2>
       <p>Sign in with your authorized admin account.</p>
     </div>
+
     <form id="admin-login-form">
       <label for="admin-email">Email</label>
       <input id="admin-email" type="email" autocomplete="username" required>
+
       <label for="admin-password">Password</label>
-      <input id="admin-password" type="password" autocomplete="current-password" required>
+      <input id="admin-password" type="password"
+        autocomplete="current-password" required>
+
       <button class="primary-button" id="admin-login-button">Sign in</button>
       <p id="admin-login-message" class="message"></p>
     </form>
   </section>
 
+  <!-- ADMIN DASHBOARD -->
   <section id="admin-panel" class="panel hidden">
+
     <div class="dashboard-top">
       <div>
         <span class="pill">LEAGUE ADMINISTRATION</span>
@@ -46,19 +54,23 @@
     </div>
 
     <nav class="admin-tabs" aria-label="Admin sections">
-      <button class="admin-tab active" data-tab="players">Players</button>
-      <button class="admin-tab" data-tab="fixtures">Fixtures</button>
-      <button class="admin-tab" data-tab="points">Points</button>
+      <button type="button" class="admin-tab active" data-tab="players">Players</button>
+      <button type="button" class="admin-tab" data-tab="fixtures">Fixtures</button>
+      <button type="button" class="admin-tab" data-tab="points">Points</button>
     </nav>
 
     <!-- PLAYERS -->
-    <section id="tab-players" class="admin-tab-panel active">
+    <section id="tab-players" class="admin-tab-panel">
+
       <h2>Player Management</h2>
-      <p class="muted">Create player accounts and assign unique 4-digit login codes.</p>
+      <p class="muted">
+        Create player accounts and assign unique 4-digit login codes.
+      </p>
 
       <form id="add-player-form" class="admin-form">
         <label for="new-player-name">Player name</label>
-        <input id="new-player-name" maxlength="60" required placeholder="e.g. Alex Fernandes">
+        <input id="new-player-name" maxlength="60" required
+          placeholder="e.g. Alex Fernandes">
 
         <label for="new-player-code">4-digit access code</label>
         <input id="new-player-code" inputmode="numeric"
@@ -70,113 +82,298 @@
 
       <div class="player-list-heading">
         <h3>Registered players</h3>
-        <button id="refresh-players" class="quiet-button">Refresh</button>
+        <button type="button" id="refresh-players" class="quiet-button">Refresh</button>
       </div>
+
       <div id="player-list" class="player-list">
         <p class="muted">Sign in to load players.</p>
       </div>
+
     </section>
 
     <!-- FIXTURES -->
     <section id="tab-fixtures" class="admin-tab-panel hidden">
+
       <h2>Fixture Management</h2>
-      <p class="muted">Create and manage IPL matches, match status and actual match details.</p>
+      <p class="muted">
+        Manage match fixtures, teams, venues, start times and squads.
+      </p>
 
-      <div class="player-list-heading">
-        <h3>Match Fixtures</h3>
-        <button id="add-fixture-button" class="primary-button" type="button">Add Match</button>
-      </div>
+      <!-- FIXTURE SUB TABS -->
+      <nav class="admin-tabs fixture-sub-tabs" aria-label="Fixture management sections">
+        <button type="button" class="admin-tab active"
+          data-fixture-tab="matches">Matches</button>
+        <button type="button" class="admin-tab"
+          data-fixture-tab="teams">Team Names</button>
+        <button type="button" class="admin-tab"
+          data-fixture-tab="venues">Venue Names</button>
+        <button type="button" class="admin-tab"
+          data-fixture-tab="times">Match Start Times</button>
+        <button type="button" class="admin-tab"
+          data-fixture-tab="squads">Team Squads</button>
+      </nav>
 
-      <div id="fixture-list">
-        <p class="muted">Fixtures will appear here.</p>
-      </div>
+      <!-- MATCHES PANEL -->
+      <section id="fixture-tab-matches" class="fixture-tab-panel">
 
-      <form id="fixture-form" class="admin-form hidden">
-        <h3 id="fixture-form-title">Add Match</h3>
-        <input type="hidden" id="fixture-id">
+        <div class="player-list-heading">
+          <h3>Match Fixtures</h3>
+          <button type="button" id="add-fixture-button"
+            class="primary-button">Add Match</button>
+        </div>
 
-        <label for="match-number">Match number</label>
-        <input id="match-number" type="number" min="1" required>
+        <div id="fixture-list">
+          <p class="muted">Fixtures will appear here.</p>
+        </div>
 
-        <label for="match-team1">Team 1</label>
-        <input id="match-team1" maxlength="60" required placeholder="First team">
+        <!-- ADD / EDIT FIXTURE FORM -->
+        <form id="fixture-form" class="admin-form hidden">
 
-        <label for="match-team2">Team 2</label>
-        <input id="match-team2" maxlength="60" required placeholder="Second team">
+          <h3 id="fixture-form-title">Add Match</h3>
+          <input type="hidden" id="fixture-id">
 
-        <label for="match-date">Match date and time</label>
-        <input id="match-date" type="datetime-local" required>
+          <label for="match-number">Match number</label>
+          <input id="match-number" type="number" min="1" required>
 
-        <label for="match-venue">Venue</label>
-        <input id="match-venue" maxlength="100" placeholder="Stadium / city">
+          <label for="match-team1">Team 1</label>
+          <select id="match-team1" required>
+            <option value="">Select team</option>
+          </select>
 
-        <label for="match-status">Match status</label>
-        <select id="match-status" required>
-          <option value="Scheduled">Scheduled</option>
-          <option value="Completed">Completed</option>
-          <option value="Abandoned">Abandoned</option>
-          <option value="No Result">No Result</option>
+          <label for="match-team2">Team 2</label>
+          <select id="match-team2" required>
+            <option value="">Select team</option>
+          </select>
+
+          <label for="match-date">Match date</label>
+          <input id="match-date" type="date" required>
+
+          <label for="match-start-time">Match start time</label>
+          <select id="match-start-time" required>
+            <option value="">Select start time</option>
+          </select>
+
+          <label for="match-venue">Venue</label>
+          <select id="match-venue" required>
+            <option value="">Select venue</option>
+          </select>
+
+          <label for="match-status">Match status</label>
+          <select id="match-status" required>
+            <option value="Scheduled">Scheduled</option>
+            <option value="Completed">Completed</option>
+            <option value="Abandoned">Abandoned</option>
+            <option value="No Result">No Result</option>
+          </select>
+
+          <!-- RESULT FIELDS -->
+          <div id="match-result-fields" hidden>
+
+            <h3>Match Result</h3>
+
+            <label for="winning-team">Winning team</label>
+            <select id="winning-team">
+              <option value="">Not entered</option>
+            </select>
+
+            <label for="result-description">Result description</label>
+            <input id="result-description" maxlength="150"
+              placeholder="e.g. Won by 5 wickets">
+
+            <h3>Match Score</h3>
+
+            <h4>1st Innings</h4>
+
+            <label for="innings1-team">Batting team</label>
+            <select id="innings1-team">
+              <option value="">Select team</option>
+            </select>
+
+            <label for="innings1-runs">Runs</label>
+            <input id="innings1-runs" type="number" min="0">
+
+            <label for="innings1-wickets">Wickets</label>
+            <input id="innings1-wickets" type="number" min="0" max="10">
+
+            <label for="innings1-overs">Overs</label>
+            <input id="innings1-overs" type="text" placeholder="20.0">
+
+            <h4>2nd Innings</h4>
+
+            <label for="innings2-team">Batting team</label>
+            <select id="innings2-team">
+              <option value="">Select team</option>
+            </select>
+
+            <label for="innings2-runs">Runs</label>
+            <input id="innings2-runs" type="number" min="0">
+
+            <label for="innings2-wickets">Wickets</label>
+            <input id="innings2-wickets" type="number" min="0" max="10">
+
+            <label for="innings2-overs">Overs</label>
+            <input id="innings2-overs" type="text" placeholder="20.0">
+
+            <h3>Man of the Match</h3>
+
+            <label for="man-of-match">Player name</label>
+            <select id="man-of-match">
+              <option value="">Select player</option>
+            </select>
+
+          </div>
+
+          <button class="primary-button" type="submit"
+            id="save-fixture-button">Save Match</button>
+
+          <button class="quiet-button" type="button"
+            id="cancel-fixture-button">Cancel</button>
+
+          <p id="fixture-message" class="message"></p>
+
+        </form>
+      </section>
+
+      <!-- TEAM NAMES PANEL -->
+      <section id="fixture-tab-teams" class="fixture-tab-panel hidden">
+
+        <h3>Team Names</h3>
+        <p class="muted">Add and manage the teams participating in the league.</p>
+
+        <form id="team-settings-form" class="admin-form">
+          <label for="team-name-input">Team name</label>
+          <input id="team-name-input" maxlength="60"
+            placeholder="Enter team name" required>
+
+          <button type="submit" class="primary-button" id="save-team-button">
+            Add Team
+          </button>
+
+          <button type="button" class="quiet-button hidden"
+            id="cancel-team-edit">Cancel Edit</button>
+
+          <p id="team-settings-message" class="message"></p>
+        </form>
+
+        <div id="team-settings-list" class="player-list">
+          <p class="muted">Loading teams...</p>
+        </div>
+
+      </section>
+
+      <!-- VENUES PANEL -->
+      <section id="fixture-tab-venues" class="fixture-tab-panel hidden">
+
+        <h3>Venue Names</h3>
+        <p class="muted">Manage the available match venues.</p>
+
+        <form id="venue-settings-form" class="admin-form">
+          <label for="venue-name-input">Venue name</label>
+          <input id="venue-name-input" maxlength="100"
+            placeholder="Enter venue name" required>
+
+          <button type="submit" class="primary-button" id="save-venue-button">
+            Add Venue
+          </button>
+
+          <button type="button" class="quiet-button hidden"
+            id="cancel-venue-edit">Cancel Edit</button>
+
+          <p id="venue-settings-message" class="message"></p>
+        </form>
+
+        <div id="venue-settings-list" class="player-list">
+          <p class="muted">Loading venues...</p>
+        </div>
+
+      </section>
+
+      <!-- MATCH START TIMES PANEL -->
+      <section id="fixture-tab-times" class="fixture-tab-panel hidden">
+
+        <h3>Match Start Times</h3>
+        <p class="muted">Manage the available match start times.</p>
+
+        <form id="time-settings-form" class="admin-form">
+          <label for="start-time-input">Start time</label>
+          <input id="start-time-input" type="time" required>
+
+          <button type="submit" class="primary-button" id="save-time-button">
+            Add Start Time
+          </button>
+
+          <button type="button" class="quiet-button hidden"
+            id="cancel-time-edit">Cancel Edit</button>
+
+          <p id="time-settings-message" class="message"></p>
+        </form>
+
+        <div id="time-settings-list" class="player-list">
+          <p class="muted">Loading start times...</p>
+        </div>
+
+      </section>
+
+      <!-- TEAM SQUADS PANEL -->
+      <section id="fixture-tab-squads" class="fixture-tab-panel hidden">
+
+        <h3>Team Squads</h3>
+        <p class="muted">
+          Add and manage player names under each team.
+        </p>
+
+        <label for="squad-team-select">Select team</label>
+        <select id="squad-team-select">
+          <option value="">Select team</option>
         </select>
 
-        <h3>Match Result</h3>
+        <form id="squad-settings-form" class="admin-form">
 
-        <div id="match-result-fields">
-  <label for="winning-team">Winning team</label>
-  <select id="winning-team">
-    <option value="">Not entered</option>
-  </select>
+          <label for="squad-player-name">Player name</label>
+          <input id="squad-player-name" maxlength="100"
+            placeholder="Enter player name" required>
 
-  <label for="result-description">Result description</label>
-  <input id="result-description" maxlength="150"
-    placeholder="e.g. Won by 5 wickets">
+          <button type="submit" class="primary-button" id="save-squad-button">
+            Add Player
+          </button>
 
-  <h3>Match Score</h3>
+          <button type="button" class="quiet-button hidden"
+            id="cancel-squad-edit">Cancel Edit</button>
 
-  <h4>1st Innings</h4>
-  <label for="innings1-team">Batting team</label>
-  <select id="innings1-team">
-    <option value="">Select team</option>
-  </select>
-  <label for="innings1-runs">Runs</label>
-  <input id="innings1-runs" type="number" min="0">
-  <label for="innings1-wickets">Wickets</label>
-  <input id="innings1-wickets" type="number" min="0" max="10">
-  <label for="innings1-overs">Overs</label>
-  <input id="innings1-overs" type="text" placeholder="20.0">
+          <p id="squad-settings-message" class="message"></p>
 
-  <h4>2nd Innings</h4>
-  <label for="innings2-team">Batting team</label>
-  <select id="innings2-team">
-    <option value="">Select team</option>
-  </select>
-  <label for="innings2-runs">Runs</label>
-  <input id="innings2-runs" type="number" min="0">
-  <label for="innings2-wickets">Wickets</label>
-  <input id="innings2-wickets" type="number" min="0" max="10">
-  <label for="innings2-overs">Overs</label>
-  <input id="innings2-overs" type="text" placeholder="20.0">
+        </form>
 
-  <h3>Man of the Match</h3>
-  <label for="man-of-match">Player name</label>
-  <input id="man-of-match" maxlength="100"
-    placeholder="Official award winner">
-</div>
-      </form>
+        <h4>Registered Squad</h4>
+
+        <div id="squad-settings-list" class="player-list">
+          <p class="muted">Select a team to view its squad.</p>
+        </div>
+
+      </section>
+
     </section>
 
     <!-- POINTS -->
     <section id="tab-points" class="admin-tab-panel hidden">
+
       <h2>Points Management</h2>
       <p class="muted">
         Review completed matches, verify actual results and manage fantasy points.
       </p>
+
       <div id="points-content">
-        <p class="muted">Points management will be connected to match results in the next step.</p>
+        <p class="muted">
+          Points management will be connected to match results in the next step.
+        </p>
       </div>
+
     </section>
+
   </section>
 
   <footer>© Universal Fantasy League</footer>
+
 </main>
 
 <script type="module" src="admin.js"></script>
