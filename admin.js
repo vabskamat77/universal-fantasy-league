@@ -5,7 +5,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBFUYLWObABQD5fweAkOjY4Q21hLkdQOFY",
+  apiKey: "AIzaSyAVngcjvvwPFSC9WCRY-zsblTbcK3KMZEs",
   authDomain: "universal-fantasy-league.firebaseapp.com",
   projectId: "universal-fantasy-league",
   appId: "1:1021263052599:web:21e30c2fba943c4ff8a4b2"
