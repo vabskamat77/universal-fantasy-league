@@ -193,6 +193,7 @@ function showFixtureForm(fixture = null) {
   $("#match-date").value = fixture?.date || "";
   $("#match-venue").value = fixture?.venue || "";
   $("#match-status").value = fixture?.status || "Scheduled";
+  toggleMatchResultFields();
   $("#result-description").value = fixture?.resultDescription || "";
   $("#man-of-match").value = fixture?.manOfTheMatch || "";
 
@@ -214,11 +215,14 @@ function showFixtureForm(fixture = null) {
 }
 
 $("#add-fixture-button").addEventListener("click", () => showFixtureForm());
-
+$("#match-status").addEventListener("change", toggleMatchResultFields);
 $("#cancel-fixture-button").addEventListener("click", () => {
   $("#fixture-form").classList.add("hidden");
 });
-
+function toggleMatchResultFields() {
+  const status = $("#match-status").value;
+  $("#match-result-fields").hidden = status !== "Completed";
+}
 function makeCell(text) {
   const cell = document.createElement("span");
   cell.textContent = text;
