@@ -8,7 +8,7 @@ const firebaseConfig = {
   projectId: "REPLACE_WITH_UFL_PROJECT_ID",
   appId: "REPLACE_WITH_UFL_FIREBASE_APP_ID"
 };
-const API_BASE = "https://YOUR-VERCEL-PROJECT.vercel.app";
+const API_BASE = "https://universal-fantasy-league-roan.vercel.app";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const loginPanel = document.querySelector("#admin-login");
