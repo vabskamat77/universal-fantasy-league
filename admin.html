@@ -120,48 +120,47 @@
 
         <h3>Match Result</h3>
 
-        <label for="winning-team">Winning team</label>
-        <select id="winning-team">
-          <option value="">Not entered</option>
-        </select>
+        <div id="match-result-fields">
+  <label for="winning-team">Winning team</label>
+  <select id="winning-team">
+    <option value="">Not entered</option>
+  </select>
 
-        <label for="result-description">Result description</label>
-        <input id="result-description" maxlength="150"
-          placeholder="e.g. Won by 5 wickets">
+  <label for="result-description">Result description</label>
+  <input id="result-description" maxlength="150"
+    placeholder="e.g. Won by 5 wickets">
 
-        <h3>Match Score</h3>
+  <h3>Match Score</h3>
 
-        <h4>1st Innings</h4>
-        <label for="innings1-team">Batting team</label>
-        <select id="innings1-team">
-          <option value="">Select team</option>
-        </select>
-        <label for="innings1-runs">Runs</label>
-        <input id="innings1-runs" type="number" min="0">
-        <label for="innings1-wickets">Wickets</label>
-        <input id="innings1-wickets" type="number" min="0" max="10">
-        <label for="innings1-overs">Overs</label>
-        <input id="innings1-overs" type="text" placeholder="20.0">
+  <h4>1st Innings</h4>
+  <label for="innings1-team">Batting team</label>
+  <select id="innings1-team">
+    <option value="">Select team</option>
+  </select>
+  <label for="innings1-runs">Runs</label>
+  <input id="innings1-runs" type="number" min="0">
+  <label for="innings1-wickets">Wickets</label>
+  <input id="innings1-wickets" type="number" min="0" max="10">
+  <label for="innings1-overs">Overs</label>
+  <input id="innings1-overs" type="text" placeholder="20.0">
 
-        <h4>2nd Innings</h4>
-        <label for="innings2-team">Batting team</label>
-        <select id="innings2-team">
-          <option value="">Select team</option>
-        </select>
-        <label for="innings2-runs">Runs</label>
-        <input id="innings2-runs" type="number" min="0">
-        <label for="innings2-wickets">Wickets</label>
-        <input id="innings2-wickets" type="number" min="0" max="10">
-        <label for="innings2-overs">Overs</label>
-        <input id="innings2-overs" type="text" placeholder="20.0">
+  <h4>2nd Innings</h4>
+  <label for="innings2-team">Batting team</label>
+  <select id="innings2-team">
+    <option value="">Select team</option>
+  </select>
+  <label for="innings2-runs">Runs</label>
+  <input id="innings2-runs" type="number" min="0">
+  <label for="innings2-wickets">Wickets</label>
+  <input id="innings2-wickets" type="number" min="0" max="10">
+  <label for="innings2-overs">Overs</label>
+  <input id="innings2-overs" type="text" placeholder="20.0">
 
-        <h3>Man of the Match</h3>
-        <label for="man-of-match">Player name</label>
-        <input id="man-of-match" maxlength="100" placeholder="Official award winner">
-
-        <button class="primary-button" type="submit" id="save-fixture-button">Save Match</button>
-        <button class="quiet-button" type="button" id="cancel-fixture-button">Cancel</button>
-        <p id="fixture-message" class="message"></p>
+  <h3>Man of the Match</h3>
+  <label for="man-of-match">Player name</label>
+  <input id="man-of-match" maxlength="100"
+    placeholder="Official award winner">
+</div>
       </form>
     </section>
 
