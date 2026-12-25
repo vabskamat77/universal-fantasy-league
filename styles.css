@@ -12,3 +12,59 @@ form{display:flex;flex-direction:column}label{font-size:13px;font-weight:700;mar
 .player-row{display:flex;align-items:center;justify-content:space-between;padding:13px 4px;border-bottom:1px solid var(--line)}
 .status-active,.status-inactive{font-size:12px;font-weight:800;padding:5px 9px;border-radius:99px;background:#e8f7ef;color:#067647}
 .status-inactive{background:#fff0f0;color:#b42318}
+
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 2px solid var(--line);
+  margin: 25px 0;
+  flex-wrap: wrap;
+}
+
+.admin-tab {
+  border: 0;
+  background: #eef2f8;
+  color: var(--blue);
+  padding: 12px 24px;
+  border-radius: 10px 10px 0 0;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.admin-tab.active {
+  background: var(--navy);
+  color: white;
+}
+
+.admin-tab-panel {
+  display: block;
+}
+
+.admin-tab-panel.hidden {
+  display: none !important;
+}
+
+#fixture-form h3,
+#fixture-form h4 {
+  color: var(--navy);
+  margin-top: 22px;
+}
+
+#fixture-list {
+  margin-top: 20px;
+}
+
+#fixture-form {
+  margin-top: 25px;
+}
+
+#fixture-form .primary-button {
+  width: 100%;
+}
+
+@media(max-width:680px) {
+  .admin-tab {
+    flex: 1;
+    padding: 12px 8px;
+  }
+}
