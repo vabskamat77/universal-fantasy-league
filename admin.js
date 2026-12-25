@@ -37,7 +37,10 @@ function showAdmin(yes) {
   $("#admin-panel").classList.toggle("hidden", !yes);
 }
 
-// MAIN ADMIN TABS
+// --------------------------------------------------
+// MAIN TAB NAVIGATION
+// --------------------------------------------------
+
 document.querySelectorAll("[data-tab]").forEach(button => {
   button.addEventListener("click", async () => {
     document.querySelectorAll("[data-tab]").forEach(tab =>
@@ -55,23 +58,10 @@ document.querySelectorAll("[data-tab]").forEach(button => {
   });
 });
 
-// FIXTURE SUB-TABS
-document.querySelectorAll("[data-fixture-tab]").forEach(button => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll("[data-fixture-tab]").forEach(tab =>
-      tab.classList.toggle("active", tab === button)
-    );
-
-    document.querySelectorAll(".fixture-tab-panel").forEach(panel =>
-      panel.classList.toggle(
-        "hidden",
-        panel.id !== `fixture-tab-${button.dataset.fixtureTab}`
-      )
-    );
-  });
-});
-
+// --------------------------------------------------
 // PLAYER MANAGEMENT
+// --------------------------------------------------
+
 async function loadPlayers() {
   const list = $("#player-list");
   list.textContent = "Loading players…";
@@ -104,7 +94,10 @@ async function loadPlayers() {
   }
 }
 
+// --------------------------------------------------
 // ADMIN LOGIN
+// --------------------------------------------------
+
 $("#admin-login-form").addEventListener("submit", async event => {
   event.preventDefault();
   $("#admin-login-message").textContent = "";
@@ -135,7 +128,10 @@ $("#admin-login-form").addEventListener("submit", async event => {
   }
 });
 
+// --------------------------------------------------
 // ADD PLAYER
+// --------------------------------------------------
+
 $("#add-player-form").addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -167,10 +163,8 @@ $("#add-player-form").addEventListener("submit", async event => {
 $("#refresh-players").addEventListener("click", loadPlayers);
 
 // --------------------------------------------------
-// FIXTURE SETTINGS
+// FIXTURE SETTINGS DATA
 // --------------------------------------------------
-
-const SETTINGS_URL = "/api/admin/fixture-settings";
 
 let settings = {
   teams: [],
@@ -179,134 +173,115 @@ let settings = {
   squads: []
 };
 
-let editingSetting = {
+let fixtures = [];
+
+const settingEditors = {
+  teams: {
+    form: "#team-settings-form",
+    input: "#team-name-input",
+    list: "#team-settings-list",
+    message: "#team-settings-message",
+    save: "#save-team-button",
+    cancel: "#cancel-team-edit",
+    label: "Team"
+  },
+  venues: {
+    form: "#venue-settings-form",
+    input: "#venue-name-input",
+    list: "#venue-settings-list",
+    message: "#venue-settings-message",
+    save: "#save-venue-button",
+    cancel: "#cancel-venue-edit",
+    label: "Venue"
+  },
+  startTimes: {
+    form: "#time-settings-form",
+    input: "#start-time-input",
+    list: "#time-settings-list",
+    message: "#time-settings-message",
+    save: "#save-time-button",
+    cancel: "#cancel-time-edit",
+    label: "Start time"
+  }
+};
+
+const editing = {
   teams: null,
   venues: null,
   startTimes: null,
   squads: null
 };
 
-function addOption(select, value, label = value) {
-  const option = document.createElement("option");
-  option.value = value;
-  option.textContent = label;
-  select.append(option);
+function settingValue(item, type) {
+  return type === "startTimes" ? item.time : item.name;
 }
 
-function fillSelect(selector, items, valueKey, placeholder) {
+function option(select, value, label) {
+  const el = document.createElement("option");
+  el.value = value;
+  el.textContent = label;
+  select.append(el);
+}
+
+function fillSelect(selector, items, placeholder, valueFn, labelFn) {
   const select = $(selector);
   if (!select) return;
 
   const previous = select.value;
   select.innerHTML = "";
-  addOption(select, "", placeholder);
+  option(select, "", placeholder);
 
   items.forEach(item => {
-    const value = item[valueKey];
-    if (value) addOption(select, value);
+    option(select, valueFn(item), labelFn(item));
   });
 
-  if (items.some(item => item[valueKey] === previous)) {
+  if (items.some(item => valueFn(item) === previous)) {
     select.value = previous;
   }
 }
 
 async function loadSettings() {
   try {
-    const result = await api(SETTINGS_URL);
+    settings = await api("/api/admin/fixture-settings");
 
-    settings = {
-      teams: result.teams || [],
-      venues: result.venues || [],
-      startTimes: result.startTimes || [],
-      squads: result.squads || []
-    };
+    settings.teams ||= [];
+    settings.venues ||= [];
+    settings.startTimes ||= [];
+    settings.squads ||= [];
 
-    renderAllSettings();
-    populateFixtureDropdowns();
-    populateSquadTeamSelect();
+    renderSettings();
+    populateFixtureSettings();
   } catch (error) {
+    console.error("Unable to load fixture settings:", error);
     const list = $("#team-settings-list");
     if (list) list.textContent = error.message;
   }
 }
 
-function populateSquadTeamSelect() {
-  fillSelect("#squad-team-select", settings.teams, "name", "Select team");
+// --------------------------------------------------
+// FIXTURE SETTINGS - RENDERING
+// --------------------------------------------------
+
+function makeActionButton(label, className, handler) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className || "quiet-button";
+  button.textContent = label;
+  button.addEventListener("click", handler);
+  return button;
 }
 
-function populateFixtureDropdowns() {
-  fillSelect("#match-team1", settings.teams, "name", "Select Team 1");
-  fillSelect("#match-team2", settings.teams, "name", "Select Team 2");
-  fillSelect("#match-venue", settings.venues, "name", "Select venue");
-  fillSelect("#match-start-time", settings.startTimes, "time", "Select start time");
-
-  populateTeamOptions();
-}
-
-function populateTeamOptions() {
-  const team1 = $("#match-team1")?.value || "";
-  const team2 = $("#match-team2")?.value || "";
-  const teams = [team1, team2].filter(Boolean);
-
-  ["#winning-team", "#innings1-team", "#innings2-team"].forEach(selector => {
-    const select = $(selector);
-    if (!select) return;
-
-    const previous = select.value;
-    const placeholder =
-      selector === "#winning-team" ? "Not entered" : "Select team";
-
-    select.innerHTML = "";
-    addOption(select, "", placeholder);
-
-    teams.forEach(team => addOption(select, team));
-
-    if (teams.includes(previous)) select.value = previous;
-  });
-
-  populateManOfMatchOptions();
-}
-
-function populateManOfMatchOptions(existingName = "") {
-  const select = $("#man-of-match");
-  if (!select) return;
-
-  const team1 = $("#match-team1")?.value || "";
-  const team2 = $("#match-team2")?.value || "";
-  const eligibleTeams = [team1, team2];
-
-  const names = settings.squads
-    .filter(player => eligibleTeams.includes(player.team))
-    .map(player => player.name);
-
-  const previous = select.value;
-  select.innerHTML = "";
-  addOption(select, "", "Select player");
-
-  [...new Set(names)].sort().forEach(name => addOption(select, name));
-
-  // Preserve a previously saved name if it is not yet in the squad list.
-  const preserve = existingName || previous;
-  if (preserve && !names.includes(preserve)) {
-    addOption(select, preserve, `${preserve} (existing)`);
-  }
-
-  if (preserve) select.value = preserve;
-}
-
-$("#match-team1").addEventListener("change", populateTeamOptions);
-$("#match-team2").addEventListener("change", populateTeamOptions);
-
-// Generic settings list renderer
-function renderSettingsList(listSelector, items, type, valueKey, displayFn) {
-  const list = $(listSelector);
+function renderSimpleSettings(type) {
+  const config = settingEditors[type];
+  const list = $(config.list);
   if (!list) return;
 
   list.innerHTML = "";
 
+  const items = settings[type];
+
   if (!items.length) {
-    list.textContent = "No entries have been added yet.";
+    list.textContent = `No ${config.label.toLowerCase()} entries have been added yet.`;
     return;
   }
 
@@ -316,200 +291,363 @@ function renderSettingsList(listSelector, items, type, valueKey, displayFn) {
     row.style.flexWrap = "wrap";
     row.style.gap = "10px";
 
-    const label = document.createElement("strong");
-    label.textContent = displayFn(item);
-    label.style.flex = "1";
+    const name = document.createElement("strong");
+    name.textContent = settingValue(item, type);
+    name.style.flex = "1";
 
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.className = "quiet-button";
-    edit.textContent = "Edit";
-    edit.addEventListener("click", () => editSetting(type, item));
+    const edit = makeActionButton("Edit", "quiet-button", () => {
+      editing[type] = item.id;
+      $(config.input).value = settingValue(item, type);
+      $(config.save).textContent = "Update";
+      $(config.cancel).classList.remove("hidden");
+      $(config.message).textContent = "";
+    });
 
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "quiet-button";
-    remove.textContent = "Delete";
-    remove.addEventListener("click", () => deleteSetting(type, item));
+    const remove = makeActionButton("Delete", "quiet-button", async () => {
+      if (!confirm(`Delete this ${config.label.toLowerCase()}?`)) return;
 
-    row.append(label, edit, remove);
+      try {
+        await api("/api/admin/fixture-settings", {
+          method: "DELETE",
+          body: JSON.stringify({ type, id: item.id })
+        });
+
+        editing[type] = null;
+        await loadSettings();
+      } catch (error) {
+        $(config.message).textContent = error.message;
+      }
+    });
+
+    row.append(name, edit, remove);
     list.append(row);
   });
 }
 
-function renderAllSettings() {
-  renderSettingsList(
-    "#team-settings-list", settings.teams, "teams", "name",
-    item => item.name
-  );
+function renderSquads() {
+  const list = $("#squad-settings-list");
+  if (!list) return;
 
-  renderSettingsList(
-    "#venue-settings-list", settings.venues, "venues", "name",
-    item => item.name
-  );
+  list.innerHTML = "";
 
-  renderSettingsList(
-    "#time-settings-list", settings.startTimes, "startTimes", "time",
-    item => item.time
-  );
+  const selectedTeam = $("#squad-team-select").value;
+  const members = settings.squads.filter(player => player.team === selectedTeam);
 
-  renderSettingsList(
-    "#squad-settings-list", settings.squads, "squads", "name",
-    item => `${item.name} — ${item.team}`
-  );
-}
-
-function settingFormDetails(type) {
-  const details = {
-    teams: {
-      form: "#team-settings-form",
-      input: "#team-name-input",
-      message: "#team-settings-message",
-      button: "#save-team-button",
-      cancel: "#cancel-team-edit",
-      key: "name"
-    },
-    venues: {
-      form: "#venue-settings-form",
-      input: "#venue-name-input",
-      message: "#venue-settings-message",
-      button: "#save-venue-button",
-      cancel: "#cancel-venue-edit",
-      key: "name"
-    },
-    startTimes: {
-      form: "#time-settings-form",
-      input: "#start-time-input",
-      message: "#time-settings-message",
-      button: "#save-time-button",
-      cancel: "#cancel-time-edit",
-      key: "time"
-    },
-    squads: {
-      form: "#squad-settings-form",
-      input: "#squad-player-name",
-      message: "#squad-settings-message",
-      button: "#save-squad-button",
-      cancel: "#cancel-squad-edit",
-      key: "name"
-    }
-  };
-
-  return details[type];
-}
-
-function editSetting(type, item) {
-  const detail = settingFormDetails(type);
-  editingSetting[type] = item.id;
-
-  $(detail.input).value = item[detail.key];
-
-  if (type === "squads") {
-    $("#squad-team-select").value = item.team;
+  if (!selectedTeam) {
+    list.textContent = "Select a team to view its squad.";
+    return;
   }
 
-  $(detail.button).textContent = "Update";
-  $(detail.message).textContent = `Editing: ${item[detail.key]}`;
+  if (!members.length) {
+    list.textContent = "No squad members have been added for this team.";
+    return;
+  }
 
-  $(detail.form).scrollIntoView({ behavior: "smooth" });
+  members.forEach(player => {
+    const row = document.createElement("div");
+    row.className = "player-row";
+    row.style.flexWrap = "wrap";
+    row.style.gap = "10px";
+
+    const name = document.createElement("strong");
+    name.textContent = player.name;
+    name.style.flex = "1";
+
+    const edit = makeActionButton("Edit", "quiet-button", () => {
+      editing.squads = player.id;
+      $("#squad-player-name").value = player.name;
+      $("#save-squad-button").textContent = "Update";
+      $("#cancel-squad-edit").classList.remove("hidden");
+      $("#squad-settings-message").textContent = "";
+    });
+
+    const remove = makeActionButton("Delete", "quiet-button", async () => {
+      if (!confirm(`Remove ${player.name} from this squad?`)) return;
+
+      try {
+        await api("/api/admin/fixture-settings", {
+          method: "DELETE",
+          body: JSON.stringify({ type: "squads", id: player.id })
+        });
+
+        editing.squads = null;
+        await loadSettings();
+      } catch (error) {
+        $("#squad-settings-message").textContent = error.message;
+      }
+    });
+
+    row.append(name, edit, remove);
+    list.append(row);
+  });
 }
 
-function resetSettingForm(type) {
-  const detail = settingFormDetails(type);
-  editingSetting[type] = null;
-  $(detail.form).reset();
-  $(detail.button).textContent = "Save";
-  $(detail.message).textContent = "";
+function renderSettings() {
+  renderSimpleSettings("teams");
+  renderSimpleSettings("venues");
+  renderSimpleSettings("startTimes");
+
+  fillSelect(
+    "#squad-team-select",
+    settings.teams,
+    "Select team",
+    team => team.name,
+    team => team.name
+  );
+
+  renderSquads();
 }
 
-async function saveSetting(type, event) {
+// --------------------------------------------------
+// FIXTURE SETTINGS - ADD / EDIT
+// --------------------------------------------------
+
+Object.entries(settingEditors).forEach(([type, config]) => {
+  $(config.form).addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const message = $(config.message);
+    const button = $(config.save);
+    const value = $(config.input).value.trim();
+
+    message.textContent = "";
+    button.disabled = true;
+
+    try {
+      if (!value) throw new Error(`Enter a ${config.label.toLowerCase()}.`);
+
+      await api("/api/admin/fixture-settings", {
+        method: editing[type] ? "PUT" : "POST",
+        body: JSON.stringify({
+          type,
+          id: editing[type],
+          value
+        })
+      });
+
+      editing[type] = null;
+      $(config.form).reset();
+      button.textContent = "Save";
+      $(config.cancel).classList.add("hidden");
+
+      message.textContent = `${config.label} saved successfully.`;
+      message.className = "message success";
+
+      await loadSettings();
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $(config.cancel).addEventListener("click", () => {
+    editing[type] = null;
+    $(config.form).reset();
+    $(config.save).textContent = "Save";
+    $(config.cancel).classList.add("hidden");
+    $(config.message).textContent = "";
+  });
+});
+
+// --------------------------------------------------
+// TEAM SQUAD - ADD / EDIT
+// --------------------------------------------------
+
+$("#squad-team-select").addEventListener("change", () => {
+  editing.squads = null;
+  $("#squad-settings-form").reset();
+  $("#save-squad-button").textContent = "Save";
+  $("#cancel-squad-edit").classList.add("hidden");
+  $("#squad-settings-message").textContent = "";
+  renderSquads();
+});
+
+$("#squad-settings-form").addEventListener("submit", async event => {
   event.preventDefault();
 
-  const detail = settingFormDetails(type);
-  const message = $(detail.message);
-  const button = $(detail.button);
-
-  const value = $(detail.input).value.trim();
-  const team = type === "squads" ? $("#squad-team-select").value : "";
+  const message = $("#squad-settings-message");
+  const button = $("#save-squad-button");
+  const team = $("#squad-team-select").value;
+  const name = $("#squad-player-name").value.trim();
 
   message.textContent = "";
   button.disabled = true;
 
   try {
-    if (!value) throw new Error("Please enter a value.");
-    if (type === "squads" && !team) {
-      throw new Error("Please select a team for this player.");
-    }
+    if (!team) throw new Error("Select a team first.");
+    if (!name) throw new Error("Enter a player name.");
 
-    const body = { type, value };
-    if (type === "squads") body.team = team;
-
-    const id = editingSetting[type];
-    await api(SETTINGS_URL, {
-      method: id ? "PUT" : "POST",
-      body: JSON.stringify({ ...body, id })
+    await api("/api/admin/fixture-settings", {
+      method: editing.squads ? "PUT" : "POST",
+      body: JSON.stringify({
+        type: "squads",
+        id: editing.squads,
+        value: name,
+        team
+      })
     });
 
-    message.textContent = id ? "Entry updated successfully." : "Entry added successfully.";
+    editing.squads = null;
+    $("#squad-settings-form").reset();
+    $("#save-squad-button").textContent = "Save";
+    $("#cancel-squad-edit").classList.add("hidden");
+
+    message.textContent = "Squad member saved successfully.";
     message.className = "message success";
 
-    resetSettingForm(type);
     await loadSettings();
+    $("#squad-team-select").value = team;
+    renderSquads();
   } catch (error) {
     message.textContent = error.message;
-    message.className = "message";
   } finally {
     button.disabled = false;
   }
-}
+});
 
-async function deleteSetting(type, item) {
-  const detail = settingFormDetails(type);
-  const label = type === "squads"
-    ? `${item.name} (${item.team})`
-    : item[detail.key];
+$("#cancel-squad-edit").addEventListener("click", () => {
+  editing.squads = null;
+  $("#squad-settings-form").reset();
+  $("#save-squad-button").textContent = "Save";
+  $("#cancel-squad-edit").classList.add("hidden");
+  $("#squad-settings-message").textContent = "";
+});
 
-  if (!confirm(`Delete "${label}"?`)) return;
+// --------------------------------------------------
+// FIXTURE SUB-TAB NAVIGATION
+// --------------------------------------------------
 
-  try {
-    await api(SETTINGS_URL, {
-      method: "DELETE",
-      body: JSON.stringify({ type, id: item.id })
+document.querySelectorAll("[data-fixture-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-fixture-tab]").forEach(tab =>
+      tab.classList.toggle("active", tab === button)
+    );
+
+    document.querySelectorAll(".fixture-tab-panel").forEach(panel => {
+      panel.classList.toggle(
+        "hidden",
+        panel.id !== `fixture-tab-${button.dataset.fixtureTab}`
+      );
     });
 
-    await loadSettings();
-    $(detail.message).textContent = "Entry deleted successfully.";
-    $(detail.message).className = "message success";
-  } catch (error) {
-    $(detail.message).textContent = error.message;
-    $(detail.message).className = "message";
-  }
+    if (button.dataset.fixtureTab === "squads") renderSquads();
+  });
+});
+
+// --------------------------------------------------
+// FIXTURE DROPDOWNS
+// --------------------------------------------------
+
+function populateFixtureSettings() {
+  fillSelect(
+    "#match-team1",
+    settings.teams,
+    "Select Team 1",
+    team => team.name,
+    team => team.name
+  );
+
+  fillSelect(
+    "#match-team2",
+    settings.teams,
+    "Select Team 2",
+    team => team.name,
+    team => team.name
+  );
+
+  fillSelect(
+    "#match-venue",
+    settings.venues,
+    "Select venue",
+    venue => venue.name,
+    venue => venue.name
+  );
+
+  fillSelect(
+    "#match-start-time",
+    settings.startTimes,
+    "Select start time",
+    time => time.time,
+    time => time.time
+  );
+
+  fillSelect(
+    "#squad-team-select",
+    settings.teams,
+    "Select team",
+    team => team.name,
+    team => team.name
+  );
+
+  populateTeamOptions();
+  populateManOfMatchOptions();
 }
 
-// Settings form events
-$("#team-settings-form").addEventListener("submit", event =>
-  saveSetting("teams", event)
-);
-$("#venue-settings-form").addEventListener("submit", event =>
-  saveSetting("venues", event)
-);
-$("#time-settings-form").addEventListener("submit", event =>
-  saveSetting("startTimes", event)
-);
-$("#squad-settings-form").addEventListener("submit", event =>
-  saveSetting("squads", event)
-);
+function populateTeamOptions() {
+  const teams = [
+    $("#match-team1").value,
+    $("#match-team2").value
+  ].filter(Boolean);
 
-$("#cancel-team-edit").addEventListener("click", () => resetSettingForm("teams"));
-$("#cancel-venue-edit").addEventListener("click", () => resetSettingForm("venues"));
-$("#cancel-time-edit").addEventListener("click", () => resetSettingForm("startTimes"));
-$("#cancel-squad-edit").addEventListener("click", () => resetSettingForm("squads"));
+  ["#winning-team", "#innings1-team", "#innings2-team"].forEach(selector => {
+    const select = $(selector);
+    if (!select) return;
+
+    const previous = select.value;
+    const placeholder = selector === "#winning-team"
+      ? "Not entered"
+      : "Select team";
+
+    select.innerHTML = "";
+    option(select, "", placeholder);
+
+    teams.forEach(team => option(select, team, team));
+
+    if (teams.includes(previous)) select.value = previous;
+  });
+
+  populateManOfMatchOptions();
+}
+
+function populateManOfMatchOptions(existingValue = "") {
+  const select = $("#man-of-match");
+  if (!select) return;
+
+  const team1 = $("#match-team1").value;
+  const team2 = $("#match-team2").value;
+
+  const names = settings.squads
+    .filter(player => player.team === team1 || player.team === team2)
+    .map(player => player.name);
+
+  const uniqueNames = [...new Set(names)];
+  const previous = existingValue || select.value;
+
+  select.innerHTML = "";
+  option(select, "", "Select player");
+
+  uniqueNames.forEach(name => option(select, name, name));
+
+  // Preserve an older saved value if it is not in the current squad list.
+  if (previous && !uniqueNames.includes(previous)) {
+    option(select, previous, `${previous} (existing entry)`);
+  }
+
+  select.value = previous;
+}
+
+$("#match-team1").addEventListener("change", () => {
+  populateTeamOptions();
+});
+
+$("#match-team2").addEventListener("change", () => {
+  populateTeamOptions();
+});
 
 // --------------------------------------------------
-// FIXTURE MANAGEMENT
+// FIXTURE FORM
 // --------------------------------------------------
-
-let fixtures = [];
 
 function toggleMatchResultFields() {
   $("#match-result-fields").hidden =
@@ -521,35 +659,21 @@ function showFixtureForm(fixture = null) {
   $("#fixture-form-title").textContent = fixture ? "Edit Match" : "Add Match";
   $("#fixture-form").reset();
 
-  // Populate saved settings before selecting existing fixture values.
-  populateFixtureDropdowns();
+  populateFixtureSettings();
 
   $("#fixture-id").value = fixture?.id || "";
   $("#match-number").value = fixture?.matchNumber ?? "";
+
   $("#match-team1").value = fixture?.team1 || "";
   $("#match-team2").value = fixture?.team2 || "";
+
   $("#match-date").value = fixture?.date
     ? String(fixture.date).slice(0, 10)
     : "";
+
   $("#match-start-time").value = fixture?.startTime || "";
   $("#match-venue").value = fixture?.venue || "";
   $("#match-status").value = fixture?.status || "Scheduled";
-
-  populateTeamOptions();
-
-  // Preserve legacy values if they are not in the settings list.
-  [
-    ["#match-team1", fixture?.team1],
-    ["#match-team2", fixture?.team2],
-    ["#match-venue", fixture?.venue],
-    ["#match-start-time", fixture?.startTime]
-  ].forEach(([selector, value]) => {
-    const select = $(selector);
-    if (value && ![...select.options].some(option => option.value === value)) {
-      addOption(select, value, `${value} (existing)`);
-      select.value = value;
-    }
-  });
 
   populateTeamOptions();
 
@@ -566,12 +690,10 @@ function showFixtureForm(fixture = null) {
 
   populateManOfMatchOptions(fixture?.manOfTheMatch || "");
 
-  $("#match-status").value = fixture?.status || "Scheduled";
+  $("#result-description").value = fixture?.resultDescription || "";
   toggleMatchResultFields();
 
-  $("#result-description").value = fixture?.resultDescription || "";
   $("#fixture-message").textContent = "";
-
   $("#fixture-form").scrollIntoView({ behavior: "smooth" });
 }
 
@@ -588,6 +710,10 @@ function makeCell(text) {
   cell.textContent = text;
   return cell;
 }
+
+// --------------------------------------------------
+// LOAD FIXTURES
+// --------------------------------------------------
 
 async function loadFixtures() {
   const list = $("#fixture-list");
@@ -618,8 +744,14 @@ async function loadFixtures() {
 
       const info = document.createElement("p");
       info.className = "muted";
-      info.textContent =
-        `${fixture.date || "Date not set"} · ${fixture.startTime || "Time not set"} · ${fixture.venue || "Venue not set"} · ${fixture.status}`;
+
+      const dateTime = [
+        fixture.date || "Date not set",
+        fixture.startTime || "Time not set",
+        fixture.venue || "Venue not set"
+      ].join(" · ");
+
+      info.textContent = `${dateTime} · ${fixture.status}`;
 
       details.append(title, info);
 
@@ -637,12 +769,16 @@ async function loadFixtures() {
   }
 }
 
+// --------------------------------------------------
 // SAVE OR UPDATE FIXTURE
+// --------------------------------------------------
+
 $("#fixture-form").addEventListener("submit", async event => {
   event.preventDefault();
 
   const message = $("#fixture-message");
   const button = $("#save-fixture-button");
+
   button.disabled = true;
   message.textContent = "";
 
@@ -656,8 +792,9 @@ $("#fixture-form").addEventListener("submit", async event => {
     if (!team1 || !team2 || team1 === team2) {
       throw new Error("Select two different teams.");
     }
+
     if (!date || !startTime || !venue) {
-      throw new Error("Select a match date, start time and venue.");
+      throw new Error("Select the match date, start time and venue.");
     }
 
     const fixture = {
@@ -694,18 +831,20 @@ $("#fixture-form").addEventListener("submit", async event => {
 
     message.textContent = "Match saved successfully.";
     message.className = "message success";
-    $("#fixture-form").classList.add("hidden");
 
+    $("#fixture-form").classList.add("hidden");
     await loadFixtures();
   } catch (error) {
     message.textContent = error.message;
-    message.className = "message";
   } finally {
     button.disabled = false;
   }
 });
 
+// --------------------------------------------------
 // LOGOUT AND SESSION RESTORE
+// --------------------------------------------------
+
 $("#admin-logout").addEventListener("click", async () => {
   await signOut(auth);
   showAdmin(false);
