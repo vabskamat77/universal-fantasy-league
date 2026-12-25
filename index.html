@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b35">
+  <title>Universal Fantasy League | UFL</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <img src="assets/ufl-logo.webp" alt="Universal logo" class="logo">
+      <div>
+        <p class="eyebrow">IPL FANTASY LEAGUE</p>
+        <h1>UNIVERSAL FANTASY LEAGUE</h1>
+        <p class="subbrand">UFL · Predict. Compete. Lead.</p>
+      </div>
+    </header>
+
+    <section id="login-view" class="panel login-panel">
+      <div class="section-heading">
+        <span class="pill">PLAYER ACCESS</span>
+        <h2>Welcome to UFL</h2>
+        <p>Sign in to view the league and submit your match predictions.</p>
+      </div>
+      <form id="login-form">
+        <label for="player-name">Player name</label>
+        <input id="player-name" name="name" autocomplete="username" maxlength="60"
+               placeholder="Enter your registered name" required>
+        <label for="player-code">4-digit access code</label>
+        <input id="player-code" name="code" inputmode="numeric" autocomplete="one-time-code"
+               pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
+        <button class="primary-button" type="submit" id="login-button">Login to UFL</button>
+        <p id="login-message" class="message" role="status"></p>
+      </form>
+      <p class="small-note">Access is available only to players registered by the UFL administrator.</p>
+    </section>
+
+    <section id="dashboard-view" class="hidden">
+      <div class="dashboard-top">
+        <div>
+          <span class="pill">PLAYER DASHBOARD</span>
+          <h2>Welcome, <span id="welcome-name">Player</span></h2>
+          <p class="muted">Your UFL season starts here.</p>
+        </div>
+        <button id="logout-button" class="quiet-button">Log out</button>
+      </div>
+      <div class="dashboard-grid">
+        <article class="panel match-card">
+          <p class="eyebrow">UPCOMING MATCH</p>
+          <h3 id="match-title">Fixtures will appear here</h3>
+          <p id="match-details" class="muted">The administrator will publish the IPL match schedule.</p>
+          <div class="prediction-placeholder">
+            <span class="placeholder-icon">🏏</span>
+            <div>
+              <strong>Match predictions</strong>
+              <p>Winner · Player of the Match · 1st innings score</p>
+            </div>
+          </div>
+          <button class="primary-button" disabled>Predictions opening soon</button>
+        </article>
+        <article class="panel side-card">
+          <p class="eyebrow">YOUR LEAGUE</p>
+          <h3>UFL standings</h3>
+          <p class="muted">The leaderboard will appear here once the season begins.</p>
+          <div class="empty-state">🏆<br>Leaderboard coming soon</div>
+        </article>
+      </div>
+      <p class="footer-note">Universal Fantasy League · Private league</p>
+    </section>
+
+    <footer>© Universal Fantasy League</footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

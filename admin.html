@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101b35"><title>UFL Admin</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="shell">
+  <header class="brand">
+    <img src="assets/ufl-logo.webp" alt="Universal logo" class="logo">
+    <div><p class="eyebrow">LEAGUE MANAGEMENT</p><h1>UFL ADMIN</h1><p class="subbrand">Universal Fantasy League</p></div>
+  </header>
+  <section id="admin-login" class="panel login-panel">
+    <div class="section-heading"><span class="pill">ADMIN ACCESS</span><h2>Administrator login</h2><p>Sign in with your authorized admin account.</p></div>
+    <form id="admin-login-form">
+      <label for="admin-email">Email</label><input id="admin-email" type="email" autocomplete="username" required>
+      <label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" required>
+      <button class="primary-button" id="admin-login-button">Sign in</button><p id="admin-login-message" class="message"></p>
+    </form>
+  </section>
+  <section id="admin-panel" class="panel hidden">
+    <div class="dashboard-top"><div><span class="pill">PLAYER MANAGEMENT</span><h2>Manage players</h2><p class="muted">Create accounts and assign each player a unique 4-digit code.</p></div><button id="admin-logout" class="quiet-button">Log out</button></div>
+    <form id="add-player-form" class="admin-form">
+      <label for="new-player-name">Player name</label><input id="new-player-name" maxlength="60" required placeholder="e.g. Alex Fernandes">
+      <label for="new-player-code">4-digit access code</label><input id="new-player-code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="4 digits">
+      <button class="primary-button" id="add-player-button">Add player</button><p id="add-player-message" class="message"></p>
+    </form>
+    <div class="player-list-heading"><h3>Registered players</h3><button id="refresh-players" class="quiet-button">Refresh</button></div>
+    <div id="player-list" class="player-list"><p class="muted">Sign in to load players.</p></div>
+  </section>
+  <footer>© Universal Fantasy League</footer>
+</main>
+<script type="module" src="admin.js"></script>
+</body></html>
