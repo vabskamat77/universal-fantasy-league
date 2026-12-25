@@ -3,10 +3,10 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
 
 // Keep this config identical to app.js and replace it with your NEW UFL Firebase web config.
 const firebaseConfig = {
-  apiKey: "REPLACE_WITH_UFL_FIREBASE_API_KEY",
-  authDomain: "REPLACE_WITH_UFL_PROJECT.firebaseapp.com",
-  projectId: "REPLACE_WITH_UFL_PROJECT_ID",
-  appId: "REPLACE_WITH_UFL_FIREBASE_APP_ID"
+  apiKey: "AIzaSyAVngcjvvwPFSC9WCRY-zsblTbcK3KMZEs",
+  authDomain: "universal-fantasy-league.firebaseapp.com",
+  projectId: "universal-fantasy-league",
+  appId: "1:1021263052599:web:21e30c2fba943c4ff8a4b2"
 };
 const API_BASE = "https://universal-fantasy-league.vercel.app";
 const app = initializeApp(firebaseConfig);
