@@ -1,34 +1,185 @@
+
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101b35"><title>UFL Admin</title><link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101b35">
+  <title>UFL Admin</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <main class="shell">
   <header class="brand">
     <img src="assets/ufl-logo.webp" alt="Universal logo" class="logo">
-    <div><p class="eyebrow">LEAGUE MANAGEMENT</p><h1>UFL ADMIN</h1><p class="subbrand">Universal Fantasy League</p></div>
+    <div>
+      <p class="eyebrow">LEAGUE MANAGEMENT</p>
+      <h1>UFL ADMIN</h1>
+      <p class="subbrand">Universal Fantasy League</p>
+    </div>
   </header>
+
   <section id="admin-login" class="panel login-panel">
-    <div class="section-heading"><span class="pill">ADMIN ACCESS</span><h2>Administrator login</h2><p>Sign in with your authorized admin account.</p></div>
+    <div class="section-heading">
+      <span class="pill">ADMIN ACCESS</span>
+      <h2>Administrator login</h2>
+      <p>Sign in with your authorized admin account.</p>
+    </div>
     <form id="admin-login-form">
-      <label for="admin-email">Email</label><input id="admin-email" type="email" autocomplete="username" required>
-      <label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" required>
-      <button class="primary-button" id="admin-login-button">Sign in</button><p id="admin-login-message" class="message"></p>
+      <label for="admin-email">Email</label>
+      <input id="admin-email" type="email" autocomplete="username" required>
+      <label for="admin-password">Password</label>
+      <input id="admin-password" type="password" autocomplete="current-password" required>
+      <button class="primary-button" id="admin-login-button">Sign in</button>
+      <p id="admin-login-message" class="message"></p>
     </form>
   </section>
+
   <section id="admin-panel" class="panel hidden">
-    <div class="dashboard-top"><div><span class="pill">PLAYER MANAGEMENT</span><h2>Manage players</h2><p class="muted">Create accounts and assign each player a unique 4-digit code.</p></div><button id="admin-logout" class="quiet-button">Log out</button></div>
-    <form id="add-player-form" class="admin-form">
-      <label for="new-player-name">Player name</label><input id="new-player-name" maxlength="60" required placeholder="e.g. Alex Fernandes">
-      <label for="new-player-code">4-digit access code</label><input id="new-player-code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="4 digits">
-      <button class="primary-button" id="add-player-button">Add player</button><p id="add-player-message" class="message"></p>
-    </form>
-    <div class="player-list-heading"><h3>Registered players</h3><button id="refresh-players" class="quiet-button">Refresh</button></div>
-    <div id="player-list" class="player-list"><p class="muted">Sign in to load players.</p></div>
+    <div class="dashboard-top">
+      <div>
+        <span class="pill">LEAGUE ADMINISTRATION</span>
+        <h2>Admin Dashboard</h2>
+        <p class="muted">Manage players, fixtures and fantasy points.</p>
+      </div>
+      <button id="admin-logout" class="quiet-button">Log out</button>
+    </div>
+
+    <nav class="admin-tabs" aria-label="Admin sections">
+      <button class="admin-tab active" data-tab="players">Players</button>
+      <button class="admin-tab" data-tab="fixtures">Fixtures</button>
+      <button class="admin-tab" data-tab="points">Points</button>
+    </nav>
+
+    <!-- PLAYERS -->
+    <section id="tab-players" class="admin-tab-panel active">
+      <h2>Player Management</h2>
+      <p class="muted">Create player accounts and assign unique 4-digit login codes.</p>
+
+      <form id="add-player-form" class="admin-form">
+        <label for="new-player-name">Player name</label>
+        <input id="new-player-name" maxlength="60" required placeholder="e.g. Alex Fernandes">
+
+        <label for="new-player-code">4-digit access code</label>
+        <input id="new-player-code" inputmode="numeric"
+          pattern="[0-9]{4}" maxlength="4" required placeholder="4 digits">
+
+        <button class="primary-button" id="add-player-button">Add player</button>
+        <p id="add-player-message" class="message"></p>
+      </form>
+
+      <div class="player-list-heading">
+        <h3>Registered players</h3>
+        <button id="refresh-players" class="quiet-button">Refresh</button>
+      </div>
+      <div id="player-list" class="player-list">
+        <p class="muted">Sign in to load players.</p>
+      </div>
+    </section>
+
+    <!-- FIXTURES -->
+    <section id="tab-fixtures" class="admin-tab-panel hidden">
+      <h2>Fixture Management</h2>
+      <p class="muted">Create and manage IPL matches, match status and actual match details.</p>
+
+      <div class="player-list-heading">
+        <h3>Match Fixtures</h3>
+        <button id="add-fixture-button" class="primary-button" type="button">Add Match</button>
+      </div>
+
+      <div id="fixture-list">
+        <p class="muted">Fixtures will appear here.</p>
+      </div>
+
+      <form id="fixture-form" class="admin-form hidden">
+        <h3 id="fixture-form-title">Add Match</h3>
+        <input type="hidden" id="fixture-id">
+
+        <label for="match-number">Match number</label>
+        <input id="match-number" type="number" min="1" required>
+
+        <label for="match-team1">Team 1</label>
+        <input id="match-team1" maxlength="60" required placeholder="First team">
+
+        <label for="match-team2">Team 2</label>
+        <input id="match-team2" maxlength="60" required placeholder="Second team">
+
+        <label for="match-date">Match date and time</label>
+        <input id="match-date" type="datetime-local" required>
+
+        <label for="match-venue">Venue</label>
+        <input id="match-venue" maxlength="100" placeholder="Stadium / city">
+
+        <label for="match-status">Match status</label>
+        <select id="match-status" required>
+          <option value="Scheduled">Scheduled</option>
+          <option value="Completed">Completed</option>
+          <option value="Abandoned">Abandoned</option>
+          <option value="No Result">No Result</option>
+        </select>
+
+        <h3>Match Result</h3>
+
+        <label for="winning-team">Winning team</label>
+        <select id="winning-team">
+          <option value="">Not entered</option>
+        </select>
+
+        <label for="result-description">Result description</label>
+        <input id="result-description" maxlength="150"
+          placeholder="e.g. Won by 5 wickets">
+
+        <h3>Match Score</h3>
+
+        <h4>1st Innings</h4>
+        <label for="innings1-team">Batting team</label>
+        <select id="innings1-team">
+          <option value="">Select team</option>
+        </select>
+        <label for="innings1-runs">Runs</label>
+        <input id="innings1-runs" type="number" min="0">
+        <label for="innings1-wickets">Wickets</label>
+        <input id="innings1-wickets" type="number" min="0" max="10">
+        <label for="innings1-overs">Overs</label>
+        <input id="innings1-overs" type="text" placeholder="20.0">
+
+        <h4>2nd Innings</h4>
+        <label for="innings2-team">Batting team</label>
+        <select id="innings2-team">
+          <option value="">Select team</option>
+        </select>
+        <label for="innings2-runs">Runs</label>
+        <input id="innings2-runs" type="number" min="0">
+        <label for="innings2-wickets">Wickets</label>
+        <input id="innings2-wickets" type="number" min="0" max="10">
+        <label for="innings2-overs">Overs</label>
+        <input id="innings2-overs" type="text" placeholder="20.0">
+
+        <h3>Man of the Match</h3>
+        <label for="man-of-match">Player name</label>
+        <input id="man-of-match" maxlength="100" placeholder="Official award winner">
+
+        <button class="primary-button" type="submit" id="save-fixture-button">Save Match</button>
+        <button class="quiet-button" type="button" id="cancel-fixture-button">Cancel</button>
+        <p id="fixture-message" class="message"></p>
+      </form>
+    </section>
+
+    <!-- POINTS -->
+    <section id="tab-points" class="admin-tab-panel hidden">
+      <h2>Points Management</h2>
+      <p class="muted">
+        Review completed matches, verify actual results and manage fantasy points.
+      </p>
+      <div id="points-content">
+        <p class="muted">Points management will be connected to match results in the next step.</p>
+      </div>
+    </section>
   </section>
+
   <footer>© Universal Fantasy League</footer>
 </main>
+
 <script type="module" src="admin.js"></script>
-</body></html>
+</body>
+</html>
