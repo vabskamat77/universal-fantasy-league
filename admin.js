@@ -58,9 +58,133 @@ document.querySelectorAll("[data-tab]").forEach(button => {
   });
 });
 
+
 // --------------------------------------------------
 // PLAYER MANAGEMENT
 // --------------------------------------------------
+
+let editingPlayerId = null;
+
+function createPlayerEditor() {
+  const editor = document.createElement("form");
+  editor.id = "edit-player-form";
+  editor.className = "admin-form hidden";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Edit Player";
+
+  const nameLabel = document.createElement("label");
+  nameLabel.textContent = "Player name";
+  nameLabel.htmlFor = "edit-player-name";
+
+  const nameInput = document.createElement("input");
+  nameInput.id = "edit-player-name";
+  nameInput.maxLength = 60;
+  nameInput.required = true;
+
+  const codeLabel = document.createElement("label");
+  codeLabel.textContent = "New 4-digit access code";
+  codeLabel.htmlFor = "edit-player-code";
+
+  const codeInput = document.createElement("input");
+  codeInput.id = "edit-player-code";
+  codeInput.type = "password";
+  codeInput.inputMode = "numeric";
+  codeInput.pattern = "[0-9]{4}";
+  codeInput.maxLength = 4;
+  codeInput.placeholder = "Leave blank to keep current code";
+  codeInput.autocomplete = "new-password";
+
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.className = "primary-button";
+  save.textContent = "Save Changes";
+
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "quiet-button";
+  cancel.textContent = "Cancel";
+  cancel.addEventListener("click", closePlayerEditor);
+
+  const message = document.createElement("p");
+  message.id = "edit-player-message";
+  message.className = "message";
+
+  editor.append(
+    heading,
+    nameLabel,
+    nameInput,
+    codeLabel,
+    codeInput,
+    save,
+    cancel,
+    message
+  );
+
+  editor.addEventListener("submit", savePlayerChanges);
+
+  return editor;
+}
+
+function closePlayerEditor() {
+  editingPlayerId = null;
+
+  const editor = $("#edit-player-form");
+  if (editor) {
+    editor.reset();
+    editor.classList.add("hidden");
+    $("#edit-player-message").textContent = "";
+  }
+}
+
+async function savePlayerChanges(event) {
+  event.preventDefault();
+
+  const button = event.target.querySelector('button[type="submit"]');
+  const message = $("#edit-player-message");
+
+  const name = $("#edit-player-name").value.trim();
+  const code = $("#edit-player-code").value.trim();
+
+  message.textContent = "";
+  button.disabled = true;
+
+  try {
+    if (!editingPlayerId) {
+      throw new Error("No player selected for editing.");
+    }
+
+    if (!name) {
+      throw new Error("Enter a player name.");
+    }
+
+    if (code && !/^\d{4}$/.test(code)) {
+      throw new Error("The new access code must contain exactly 4 digits.");
+    }
+
+    await api("/api/admin/players", {
+      method: "PUT",
+      body: JSON.stringify({
+        id: editingPlayerId,
+        name,
+        code
+      })
+    });
+
+    closePlayerEditor();
+
+    $("#add-player-message").textContent =
+      "Player details updated successfully.";
+    $("#add-player-message").className = "message success";
+
+    await loadPlayers();
+
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
 
 async function loadPlayers() {
   const list = $("#player-list");
@@ -68,6 +192,7 @@ async function loadPlayers() {
 
   try {
     const { players } = await api("/api/admin/players");
+
     list.innerHTML = "";
 
     if (!players.length) {
@@ -78,21 +203,99 @@ async function loadPlayers() {
     players.forEach(player => {
       const row = document.createElement("div");
       row.className = "player-row";
+      row.style.flexWrap = "wrap";
+      row.style.gap = "10px";
+
+      const details = document.createElement("div");
+      details.style.flex = "1";
+      details.style.minWidth = "140px";
 
       const name = document.createElement("strong");
       name.textContent = player.name;
 
       const status = document.createElement("span");
-      status.className = player.active ? "status-active" : "status-inactive";
+      status.className = player.active
+        ? "status-active"
+        : "status-inactive";
       status.textContent = player.active ? "Active" : "Inactive";
 
-      row.append(name, status);
+      details.append(name, document.createTextNode(" "), status);
+
+      const edit = makeActionButton(
+        "Edit",
+        "quiet-button",
+        () => {
+          editingPlayerId = player.id;
+
+          $("#edit-player-name").value = player.name;
+          $("#edit-player-code").value = "";
+          $("#edit-player-message").textContent = "";
+
+          $("#edit-player-form").classList.remove("hidden");
+          $("#edit-player-form").scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+          });
+
+          $("#edit-player-name").focus();
+        }
+      );
+
+      row.append(details, edit);
+
+      if (player.active) {
+        const deactivate = makeActionButton(
+          "Delete",
+          "quiet-button",
+          async () => {
+            const confirmed = confirm(
+              `Deactivate ${player.name}?\n\n` +
+              "This will prevent the player from logging in. " +
+              "Their historical predictions and records will be retained."
+            );
+
+            if (!confirmed) return;
+
+            deactivate.disabled = true;
+
+            try {
+              await api("/api/admin/players", {
+                method: "DELETE",
+                body: JSON.stringify({ id: player.id })
+              });
+
+              closePlayerEditor();
+              await loadPlayers();
+
+              $("#add-player-message").textContent =
+                `${player.name} has been deactivated.`;
+              $("#add-player-message").className = "message success";
+
+            } catch (error) {
+              alert(error.message);
+              deactivate.disabled = false;
+            }
+          }
+        );
+
+        row.append(deactivate);
+      }
+
       list.append(row);
     });
+
   } catch (error) {
     list.textContent = error.message;
   }
 }
+
+// Create the edit form dynamically without changing Admin HTML.
+const playerEditor = createPlayerEditor();
+$("#player-list").parentElement.insertBefore(
+  playerEditor,
+  $("#player-list")
+);
+
 
 // --------------------------------------------------
 // ADMIN LOGIN
