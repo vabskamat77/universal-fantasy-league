@@ -13,26 +13,15 @@ function getMatchTimestampIST(date, time) {
   const [year, month, day] = date.split("-").map(Number);
   const [hours, minutes] = time.split(":").map(Number);
 
-  return Date.UTC(
-    year,
-    month - 1,
-    day,
-    hours - 5,
-    minutes - 30
-  );
+  return Date.UTC(year, month - 1, day, hours - 5, minutes - 30);
 }
 
 module.exports = async (req, res) => {
-  res.setHeader(
-    "Access-Control-Allow-Origin",
-    process.env.ALLOWED_ORIGIN || "*"
-  );
+  res.setHeader("Access-Control-Allow-Origin", process.env.ALLOWED_ORIGIN || "*");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
 
-  if (req.method === "OPTIONS") {
-    return res.status(204).end();
-  }
+  if (req.method === "OPTIONS") return res.status(204).end();
 
   if (!["GET", "POST"].includes(req.method)) {
     return res.status(405).json({ error: "Method not allowed." });
@@ -57,10 +46,7 @@ module.exports = async (req, res) => {
 
     const db = admin.firestore();
 
-    const playerDoc = await db
-      .collection("players")
-      .doc(decoded.playerId)
-      .get();
+    const playerDoc = await db.collection("players").doc(decoded.playerId).get();
 
     if (!playerDoc.exists || !playerDoc.data().active) {
       return res.status(403).json({ error: "Player account is inactive." });
@@ -76,10 +62,7 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: "A valid match is required." });
     }
 
-    const fixtureDoc = await db
-      .collection("fixtures")
-      .doc(matchId)
-      .get();
+    const fixtureDoc = await db.collection("fixtures").doc(matchId).get();
 
     if (!fixtureDoc.exists) {
       return res.status(404).json({ error: "Match not found." });
@@ -91,19 +74,19 @@ module.exports = async (req, res) => {
       .collection("predictions")
       .doc(`${matchId}_${decoded.playerId}`);
 
-    // GET: Return only this player's prediction.
+    // GET: Return this player's own predictions only.
     if (req.method === "GET") {
       const predictionDoc = await predictionRef.get();
+      const prediction = predictionDoc.exists ? predictionDoc.data() : {};
 
       return res.status(200).json({
         matchId,
-        winner: predictionDoc.exists
-          ? predictionDoc.data().winner || null
-          : null
+        winner: prediction.winner || null,
+        mom: prediction.mom || null
       });
     }
 
-    // POST: Save or update the winner prediction.
+    // POST: Check that the match is still open.
     if (fixture.status !== "Scheduled") {
       return res.status(400).json({
         error: "Predictions are closed for this match."
@@ -117,31 +100,70 @@ module.exports = async (req, res) => {
 
     if (Date.now() >= startTimestamp) {
       return res.status(400).json({
-        error: "The match has started. Winner predictions are now locked."
+        error: "The match has started. Predictions are now locked."
       });
     }
 
-    const winner = String(req.body?.winner || "").trim();
+    const body = req.body || {};
+    const updates = {};
 
-    if (![fixture.team1, fixture.team2].includes(winner)) {
+    // Validate winner only when the request includes it.
+    if (Object.prototype.hasOwnProperty.call(body, "winner")) {
+      const winner = String(body.winner || "").trim();
+
+      if (![fixture.team1, fixture.team2].includes(winner)) {
+        return res.status(400).json({
+          error: "Select one of the two teams in this match."
+        });
+      }
+
+      updates.winner = winner;
+    }
+
+    // Validate Man of the Match only when the request includes it.
+    if (Object.prototype.hasOwnProperty.call(body, "mom")) {
+      const mom = String(body.mom || "").trim();
+
+      if (!mom) {
+        return res.status(400).json({
+          error: "Please select a Man of the Match."
+        });
+      }
+
+      const squadSnapshot = await db
+        .collection("teamSquads")
+        .where("team", "in", [fixture.team1, fixture.team2])
+        .get();
+
+      const validPlayers = squadSnapshot.docs.map(doc =>
+        String(doc.data().name || "").trim()
+      );
+
+      if (!validPlayers.includes(mom)) {
+        return res.status(400).json({
+          error: "Select a player from one of the two match squads."
+        });
+      }
+
+      updates.mom = mom;
+    }
+
+    if (Object.keys(updates).length === 0) {
       return res.status(400).json({
-        error: "Select one of the two teams in this match."
+        error: "No prediction was provided."
       });
     }
 
-    await predictionRef.set(
-      {
-        matchId,
-        playerId: decoded.playerId,
-        winner,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      },
-      { merge: true }
-    );
+    updates.matchId = matchId;
+    updates.playerId = decoded.playerId;
+    updates.updatedAt = admin.firestore.FieldValue.serverTimestamp();
+
+    await predictionRef.set(updates, { merge: true });
 
     return res.status(200).json({
-      message: "Winner prediction saved successfully.",
-      winner
+      message: "Prediction saved successfully.",
+      ...updates,
+      updatedAt: undefined
     });
 
   } catch (error) {
