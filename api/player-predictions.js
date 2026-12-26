@@ -45,7 +45,6 @@ module.exports = async (req, res) => {
     }
 
     const db = admin.firestore();
-
     const playerDoc = await db.collection("players").doc(decoded.playerId).get();
 
     if (!playerDoc.exists || !playerDoc.data().active) {
@@ -74,7 +73,7 @@ module.exports = async (req, res) => {
       .collection("predictions")
       .doc(`${matchId}_${decoded.playerId}`);
 
-    // GET: Return this player's own predictions only.
+    // GET: Return this player's own predictions.
     if (req.method === "GET") {
       const predictionDoc = await predictionRef.get();
       const prediction = predictionDoc.exists ? predictionDoc.data() : {};
@@ -82,32 +81,56 @@ module.exports = async (req, res) => {
       return res.status(200).json({
         matchId,
         winner: prediction.winner || null,
-        mom: prediction.mom || null
-      });
-    }
-
-    // POST: Check that the match is still open.
-    if (fixture.status !== "Scheduled") {
-      return res.status(400).json({
-        error: "Predictions are closed for this match."
-      });
-    }
-
-    const startTimestamp = getMatchTimestampIST(
-      fixture.date,
-      fixture.startTime
-    );
-
-    if (Date.now() >= startTimestamp) {
-      return res.status(400).json({
-        error: "The match has started. Predictions are now locked."
+        mom: prediction.mom || null,
+        score: Number.isInteger(prediction.score) ? prediction.score : null
       });
     }
 
     const body = req.body || {};
     const updates = {};
 
-    // Validate winner only when the request includes it.
+    // Score prediction is editable even after the match starts.
+    if (Object.prototype.hasOwnProperty.call(body, "score")) {
+      const rawScore = body.score;
+
+      if (
+        !/^\d{1,3}$/.test(String(rawScore)) ||
+        !Number.isInteger(Number(rawScore)) ||
+        Number(rawScore) < 0 ||
+        Number(rawScore) > 999
+      ) {
+        return res.status(400).json({
+          error: "Score must be a whole number between 0 and 999."
+        });
+      }
+
+      updates.score = Number(rawScore);
+    }
+
+    // Winner and Man of the Match remain locked after match start.
+    const includesLockedPrediction =
+      Object.prototype.hasOwnProperty.call(body, "winner") ||
+      Object.prototype.hasOwnProperty.call(body, "mom");
+
+    if (includesLockedPrediction) {
+      if (fixture.status !== "Scheduled") {
+        return res.status(400).json({
+          error: "Predictions are closed for this match."
+        });
+      }
+
+      const startTimestamp = getMatchTimestampIST(
+        fixture.date,
+        fixture.startTime
+      );
+
+      if (Date.now() >= startTimestamp) {
+        return res.status(400).json({
+          error: "The match has started. Winner and Man of the Match predictions are now locked."
+        });
+      }
+    }
+
     if (Object.prototype.hasOwnProperty.call(body, "winner")) {
       const winner = String(body.winner || "").trim();
 
@@ -120,7 +143,6 @@ module.exports = async (req, res) => {
       updates.winner = winner;
     }
 
-    // Validate Man of the Match only when the request includes it.
     if (Object.prototype.hasOwnProperty.call(body, "mom")) {
       const mom = String(body.mom || "").trim();
 
@@ -160,11 +182,21 @@ module.exports = async (req, res) => {
 
     await predictionRef.set(updates, { merge: true });
 
-    return res.status(200).json({
-      message: "Prediction saved successfully.",
-      ...updates,
-      updatedAt: undefined
-    });
+    const response = { message: "Prediction saved successfully." };
+
+    if (Object.prototype.hasOwnProperty.call(updates, "winner")) {
+      response.winner = updates.winner;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(updates, "mom")) {
+      response.mom = updates.mom;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(updates, "score")) {
+      response.score = updates.score;
+    }
+
+    return res.status(200).json(response);
 
   } catch (error) {
     console.error("Player prediction error:", error);
