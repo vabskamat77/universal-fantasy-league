@@ -82,7 +82,7 @@ module.exports = async (req, res) => {
         matchId,
         winner: prediction.winner || null,
         mom: prediction.mom || null,
-        score: Number.isInteger(prediction.score) ? prediction.score : null
+        score: Number.isInteger(prediction.score) ? prediction.score : null,
         powerplay: typeof prediction.powerplay === "boolean"
   ? prediction.powerplay
   : null
