@@ -228,21 +228,24 @@ module.exports = async (req, res) => {
       }
 
       const data = {
-        matchNumber,
-        team1,
-        team2,
-        date,
-        startTime,
-        venue,
-        status,
-        winningTeam,
-        resultDescription: String(body.resultDescription || "").trim(),
-        innings1,
-        innings2,
-        manOfTheMatch,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      };
+  matchNumber,
+  team1,
+  team2,
+  date,
+  startTime,
+  venue,
+  status,
+  winningTeam,
+  resultDescription: String(body.resultDescription || "").trim(),
+  innings1,
+  innings2,
+  manOfTheMatch,
 
+  lockWinnerMomPP: false,
+  lockScore: false,
+
+  updatedAt: admin.firestore.FieldValue.serverTimestamp()
+};
       // CREATE FIXTURE
       if (req.method === "POST") {
         const ref = await collection.add({
@@ -271,7 +274,14 @@ module.exports = async (req, res) => {
           error: "Fixture not found."
         });
       }
+const existingData = existing.data();
 
+data.lockWinnerMomPP =
+  existingData.lockWinnerMomPP === true;
+
+data.lockScore =
+  existingData.lockScore === true;
+      
       await ref.update(data);
 
       return res.status(200).json({
