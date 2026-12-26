@@ -243,6 +243,7 @@ async function loadPlayers() {
 
       row.append(details, edit);
 
+     
       if (player.active) {
         const deactivate = makeActionButton(
           "Delete",
@@ -251,7 +252,7 @@ async function loadPlayers() {
             const confirmed = confirm(
               `Deactivate ${player.name}?\n\n` +
               "This will prevent the player from logging in. " +
-              "Their historical predictions and records will be retained."
+              "Historical predictions and records will be retained."
             );
 
             if (!confirmed) return;
@@ -279,15 +280,40 @@ async function loadPlayers() {
         );
 
         row.append(deactivate);
+
+      } else {
+        const reactivate = makeActionButton(
+          "Reactivate",
+          "primary-button",
+          async () => {
+            if (!confirm(`Reactivate ${player.name}?`)) return;
+
+            reactivate.disabled = true;
+
+            try {
+              await api("/api/admin/players", {
+                method: "PUT",
+                body: JSON.stringify({
+                  id: player.id,
+                  active: true
+                })
+              });
+
+              await loadPlayers();
+
+              $("#add-player-message").textContent =
+                `${player.name} has been reactivated successfully.`;
+              $("#add-player-message").className = "message success";
+
+            } catch (error) {
+              alert(error.message);
+              reactivate.disabled = false;
+            }
+          }
+        );
+
+        row.append(reactivate);
       }
-
-      list.append(row);
-    });
-
-  } catch (error) {
-    list.textContent = error.message;
-  }
-}
 
 // Create the edit form dynamically without changing Admin HTML.
 const playerEditor = createPlayerEditor();
