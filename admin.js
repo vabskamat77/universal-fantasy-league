@@ -1062,6 +1062,7 @@ function makeCell(text) {
 // LOAD FIXTURES
 // --------------------------------------------------
 
+
 async function loadFixtures() {
   const list = $("#fixture-list");
   list.textContent = "Loading fixtures…";
@@ -1084,6 +1085,7 @@ async function loadFixtures() {
 
       const details = document.createElement("div");
       details.style.flex = "1";
+      details.style.minWidth = "220px";
 
       const title = document.createElement("strong");
       title.textContent =
@@ -1102,19 +1104,78 @@ async function loadFixtures() {
 
       details.append(title, info);
 
-      const edit = document.createElement("button");
-      edit.type = "button";
-      edit.className = "quiet-button";
-      edit.textContent = "Edit";
-      edit.addEventListener("click", () => showFixtureForm(fixture));
+      const edit = makeActionButton(
+        "Edit",
+        "quiet-button",
+        () => showFixtureForm(fixture)
+      );
 
-      card.append(details, edit);
+      const lockWinnerMomPP = makeActionButton(
+        fixture.lockWinnerMomPP === true
+          ? "Unlock Winner/MOM/PP"
+          : "Lock Winner/MOM/PP",
+        "quiet-button",
+        async () => {
+          await updateFixtureLock(
+            fixture,
+            "lockWinnerMomPP",
+            fixture.lockWinnerMomPP !== true
+          );
+        }
+      );
+
+      const lockScore = makeActionButton(
+        fixture.lockScore === true
+          ? "Unlock Score"
+          : "Lock Score",
+        "quiet-button",
+        async () => {
+          await updateFixtureLock(
+            fixture,
+            "lockScore",
+            fixture.lockScore !== true
+          );
+        }
+      );
+
+      card.append(
+        details,
+        edit,
+        lockWinnerMomPP,
+        lockScore
+      );
+
       list.append(card);
     });
   } catch (error) {
     list.textContent = error.message;
   }
 }
+
+async function updateFixtureLock(fixture, field, locked) {
+  const labels = {
+    lockWinnerMomPP: "Winner/MOM/PP predictions",
+    lockScore: "1st Innings Score prediction"
+  };
+
+  try {
+    await api("/api/admin/fixture-locks", {
+      method: "PUT",
+      body: JSON.stringify({
+        id: fixture.id,
+        field,
+        locked
+      })
+    });
+
+    await loadFixtures();
+  } catch (error) {
+    alert(
+      `Unable to update ${labels[field]} lock: ${error.message}`
+    );
+  }
+}
+
 
 // --------------------------------------------------
 // SAVE OR UPDATE FIXTURE
