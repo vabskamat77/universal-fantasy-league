@@ -550,8 +550,10 @@ async function loadDashboard() {
       control.disabled = true;
     });
 
-    // Enable only the winner prediction feature.
-    await loadWinnerPrediction(fixture);
+    // Enable winner and Man of the Match predictions.
+     await loadWinnerPrediction(fixture);
+     await loadMomPrediction(fixture);
+    
 
     matchMessage.textContent =
       "Your upcoming match details are loaded.";
