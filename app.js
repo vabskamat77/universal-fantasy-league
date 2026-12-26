@@ -8,7 +8,6 @@ import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
-// Existing UFL Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyAVngcjvvWPFSC9WCRY-zsblTbcK3KMZEs",
   authDomain: "universal-fantasy-league.firebaseapp.com",
@@ -26,8 +25,72 @@ const dashboardView = document.querySelector("#dashboard-view");
 const loginForm = document.querySelector("#login-form");
 const loginButton = document.querySelector("#login-button");
 const loginMessage = document.querySelector("#login-message");
+const playerSelect = document.querySelector("#player-name");
 
 let dashboardLoaded = false;
+
+// ------------------------------
+// LOAD ACTIVE PLAYER NAMES
+// ------------------------------
+
+async function loadActivePlayers() {
+  playerSelect.disabled = true;
+  playerSelect.innerHTML = "";
+
+  const loadingOption = document.createElement("option");
+  loadingOption.value = "";
+  loadingOption.textContent = "Loading players...";
+  playerSelect.appendChild(loadingOption);
+
+  try {
+    const response = await fetch(`${API_BASE}/api/player-list`);
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load players.");
+    }
+
+    playerSelect.innerHTML = "";
+
+    const defaultOption = document.createElement("option");
+    defaultOption.value = "";
+    defaultOption.textContent = "Select your name";
+    playerSelect.appendChild(defaultOption);
+
+    const players = Array.isArray(result.players)
+      ? result.players
+      : [];
+
+    players.forEach(name => {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      playerSelect.appendChild(option);
+    });
+
+    if (players.length === 0) {
+      defaultOption.textContent = "No active players available";
+      playerSelect.disabled = true;
+      return;
+    }
+
+    playerSelect.disabled = false;
+
+  } catch (error) {
+    console.error("Player list loading error:", error);
+
+    playerSelect.innerHTML = "";
+
+    const errorOption = document.createElement("option");
+    errorOption.value = "";
+    errorOption.textContent = "Unable to load players";
+    playerSelect.appendChild(errorOption);
+
+    loginMessage.textContent =
+      "Unable to load player names. Please refresh the page and try again.";
+  }
+}
 
 // ------------------------------
 // LOGIN AND DASHBOARD VISIBILITY
@@ -94,8 +157,11 @@ function formatMatchTimes(timestamp) {
   }).format(date);
 
   const localTime = new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
     timeZoneName: "short"
   }).format(date);
 
@@ -215,7 +281,7 @@ async function loadDashboard() {
       momSelect.appendChild(optgroup);
     });
 
-    // Predictions are connected after their secure APIs are ready.
+    // Predictions will be enabled when their secure APIs are ready.
     document.querySelectorAll(
       "#prediction-form button, #prediction-form input, #prediction-form select"
     ).forEach(control => {
@@ -244,11 +310,16 @@ async function loadDashboard() {
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  const name = document.querySelector("#player-name").value.trim();
+  const name = playerSelect.value;
   const code = document.querySelector("#player-code").value.trim();
 
   loginMessage.textContent = "";
   loginMessage.className = "message";
+
+  if (!name) {
+    loginMessage.textContent = "Please select your name.";
+    return;
+  }
 
   if (!/^\d{4}$/.test(code)) {
     loginMessage.textContent = "Enter your 4-digit access code.";
@@ -304,6 +375,7 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
   dashboardLoaded = false;
 
   showLogin();
+  await loadActivePlayers();
 });
 
 // ------------------------------
@@ -322,3 +394,6 @@ onAuthStateChanged(auth, async user => {
     showLogin();
   }
 });
+
+// Load player names when the login page opens.
+loadActivePlayers();
