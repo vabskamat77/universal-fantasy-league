@@ -53,12 +53,122 @@ document.querySelectorAll("[data-tab]").forEach(button => {
     );
 
     if (button.dataset.tab === "fixtures") {
-      await loadSettings();
-      await loadFixtures();
-    }
+  await loadSettings();
+  await loadFixtures();
+}
+
+if (button.dataset.tab === "points") {
+  await loadPointsSettings();
+}
   });
 });
 
+
+// --------------------------------------------------
+// POINTS MANAGEMENT
+// --------------------------------------------------
+
+const pointsFields = {
+  winnerCorrect: "#winner-correct",
+  winnerIncorrect: "#winner-incorrect",
+  winnerNoPrediction: "#winner-no-prediction",
+
+  momCorrect: "#mom-correct",
+  momIncorrect: "#mom-incorrect",
+  momNoPrediction: "#mom-no-prediction",
+
+  scoreExact: "#score-exact",
+  scoreRange5: "#score-range-5",
+  scoreRange10: "#score-range-10",
+  scoreRange15: "#score-range-15",
+  scoreOutside: "#score-outside",
+  scoreNoPrediction: "#score-no-prediction",
+
+  powerplayLimit: "#powerplay-limit",
+  powerplayMultiplier: "#powerplay-multiplier",
+
+  perfectPredictionBonus: "#perfect-prediction-bonus"
+};
+
+async function loadPointsSettings() {
+  const message = $("#scoring-settings-message");
+
+  message.textContent = "Loading points settings...";
+  message.className = "message";
+
+  try {
+    const result = await api("/api/admin/points");
+    const settings = result.settings;
+
+    Object.entries(pointsFields).forEach(([key, selector]) => {
+      const field = $(selector);
+
+      if (field && settings[key] !== undefined) {
+        field.value = settings[key];
+      }
+    });
+
+    message.textContent = "Points settings loaded successfully.";
+    message.className = "message success";
+
+  } catch (error) {
+    message.textContent = error.message;
+    message.className = "message";
+  }
+}
+
+$("#scoring-settings-form").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const button = $("#save-scoring-settings");
+  const message = $("#scoring-settings-message");
+
+  button.disabled = true;
+  message.textContent = "";
+
+  try {
+    const settings = {};
+
+    Object.entries(pointsFields).forEach(([key, selector]) => {
+      const field = $(selector);
+
+      if (!field || field.value.trim() === "") {
+        throw new Error("Please complete all points settings.");
+      }
+
+      const value = Number(field.value);
+
+      if (!Number.isFinite(value)) {
+        throw new Error("Enter valid numbers for all points settings.");
+      }
+
+      settings[key] = value;
+    });
+
+    if (
+      !Number.isInteger(settings.powerplayLimit) ||
+      settings.powerplayLimit < 0 ||
+      !Number.isInteger(settings.powerplayMultiplier) ||
+      settings.powerplayMultiplier < 1
+    ) {
+      throw new Error("Enter a valid Powerplay limit and multiplier.");
+    }
+
+    await api("/api/admin/points", {
+      method: "PUT",
+      body: JSON.stringify(settings)
+    });
+
+    message.textContent = "Points structure saved successfully.";
+    message.className = "message success";
+
+  } catch (error) {
+    message.textContent = error.message;
+    message.className = "message";
+  } finally {
+    button.disabled = false;
+  }
+});
 
 // --------------------------------------------------
 // PLAYER MANAGEMENT
