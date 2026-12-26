@@ -99,19 +99,21 @@ module.exports = async (req, res) => {
       });
     }
 
-    // PUT: EDIT PLAYER NAME AND/OR 4-DIGIT CODE
+   
+    // PUT: EDIT PLAYER, CHANGE CODE OR REACTIVATE
     if (req.method === "PUT") {
       const id = String(req.body?.id || "").trim();
       const name = String(req.body?.name || "").trim().replace(/\s+/g, " ");
       const code = String(req.body?.code || "");
+      const active = req.body?.active;
 
       if (!id) {
         return res.status(400).json({ error: "Player ID is required." });
       }
 
-      if (!name && !code) {
+      if (!name && !code && typeof active !== "boolean") {
         return res.status(400).json({
-          error: "Provide a new player name or a new 4-digit code."
+          error: "Provide player details or an account status."
         });
       }
 
@@ -160,18 +162,32 @@ module.exports = async (req, res) => {
 
       if (code) {
         const salt = crypto.randomBytes(16).toString("hex");
-
         updates.codeSalt = salt;
         updates.codeHash = hashCode(code, salt);
+      }
+
+      if (typeof active === "boolean") {
+        updates.active = active;
+
+        if (active) {
+          updates.reactivatedAt =
+            admin.firestore.FieldValue.serverTimestamp();
+        } else {
+          updates.deactivatedAt =
+            admin.firestore.FieldValue.serverTimestamp();
+        }
       }
 
       await playerRef.update(updates);
 
       return res.status(200).json({
         success: true,
-        message: "Player updated successfully."
+        message: active === true
+          ? "Player reactivated successfully."
+          : "Player updated successfully."
       });
     }
+
 
     // DELETE: DEACTIVATE PLAYER, PRESERVING HISTORY
     if (req.method === "DELETE") {
