@@ -1,70 +1,324 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import { getAuth, signInWithCustomToken, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
-// Replace these values with the web app configuration from the NEW UFL Firebase project.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+  getAuth,
+  signInWithCustomToken,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+// Existing UFL Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyAVngcjvvwPFSC9WCRY-zsblTbcK3KMZEs",
+  apiKey: "AIzaSyAVngcjvvWPFSC9WCRY-zsblTbcK3KMZEs",
   authDomain: "universal-fantasy-league.firebaseapp.com",
   projectId: "universal-fantasy-league",
   appId: "1:1021263052599:web:21e30c2fba943c4ff8a4b2"
 };
 
+const API_BASE = "https://universal-fantasy-league.vercel.app";
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+
 const loginView = document.querySelector("#login-view");
 const dashboardView = document.querySelector("#dashboard-view");
 const loginForm = document.querySelector("#login-form");
 const loginButton = document.querySelector("#login-button");
 const loginMessage = document.querySelector("#login-message");
 
+let dashboardLoaded = false;
+
+// ------------------------------
+// LOGIN AND DASHBOARD VISIBILITY
+// ------------------------------
+
 function showDashboard(name) {
   loginView.classList.add("hidden");
   dashboardView.classList.remove("hidden");
-  document.querySelector("#welcome-name").textContent = name || "Player";
+
+  document.querySelector("#welcome-name").textContent =
+    name || "Player";
 }
+
 function showLogin() {
   dashboardView.classList.add("hidden");
   loginView.classList.remove("hidden");
 }
 
-loginForm.addEventListener("submit", async (event) => {
+// ------------------------------
+// DASHBOARD TAB NAVIGATION
+// ------------------------------
+
+document.querySelectorAll("[data-player-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+    const selectedTab = button.dataset.playerTab;
+
+    document.querySelectorAll("[data-player-tab]").forEach(tab => {
+      tab.classList.toggle("active", tab === button);
+    });
+
+    document.querySelectorAll(".player-tab-panel").forEach(panel => {
+      panel.classList.add("hidden");
+    });
+
+    const selectedPanel = document.querySelector(
+      `#player-tab-${selectedTab}`
+    );
+
+    if (selectedPanel) {
+      selectedPanel.classList.remove("hidden");
+    }
+  });
+});
+
+// ------------------------------
+// IST AND LOCAL TIME DISPLAY
+// ------------------------------
+
+function formatMatchTimes(timestamp) {
+  const date = new Date(timestamp);
+
+  const istDate = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  }).format(date);
+
+  const istTime = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).format(date);
+
+  const localTime = new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZoneName: "short"
+  }).format(date);
+
+  return {
+    istDate,
+    istTime,
+    localTime
+  };
+}
+
+// ------------------------------
+// LOAD PLAYER DASHBOARD
+// ------------------------------
+
+async function loadDashboard() {
+  const user = auth.currentUser;
+
+  if (!user) return;
+
+  const matchTitle = document.querySelector("#match-title");
+  const matchDetails = document.querySelector("#match-details");
+  const matchMessage = document.querySelector("#match-message");
+
+  matchTitle.textContent = "Loading upcoming match...";
+  matchDetails.textContent = "";
+  matchMessage.textContent = "";
+
+  try {
+    const token = await user.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-dashboard`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load dashboard.");
+    }
+
+    const playerName = result.player?.name || "Player";
+
+    sessionStorage.setItem("uflPlayerName", playerName);
+    showDashboard(playerName);
+
+    const fixture = result.nextFixture;
+
+    if (!fixture) {
+      matchTitle.textContent = "No upcoming match";
+      matchDetails.textContent =
+        "There are currently no scheduled upcoming fixtures.";
+
+      document.querySelector("#match-ist-time").textContent = "--:-- IST";
+      document.querySelector("#match-local-time").textContent = "Local time: --";
+
+      document.querySelector("#prediction-section").classList.add("hidden");
+
+      dashboardLoaded = true;
+      return;
+    }
+
+    document.querySelector("#prediction-section").classList.remove("hidden");
+
+    matchTitle.textContent =
+      `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
+
+    matchDetails.textContent =
+      `${fixture.date} · ${fixture.venue}`;
+
+    const times = formatMatchTimes(fixture.startTimestamp);
+
+    document.querySelector("#match-ist-time").textContent =
+      `${times.istTime} IST`;
+
+    document.querySelector("#match-local-time").textContent =
+      `Local time: ${times.localTime}`;
+
+    // Populate winner dropdown
+    const winnerSelect = document.querySelector("#prediction-winner");
+
+    winnerSelect.innerHTML = '<option value="">Select winning team</option>';
+
+    [fixture.team1, fixture.team2].forEach(team => {
+      const option = document.createElement("option");
+      option.value = team;
+      option.textContent = team;
+      winnerSelect.appendChild(option);
+    });
+
+    // Populate Man of the Match dropdown
+    const momSelect = document.querySelector("#prediction-mom");
+
+    momSelect.innerHTML = '<option value="">Select player</option>';
+
+    const squads = result.squads || {};
+
+    [
+      { team: fixture.team1, players: squads.team1 || [] },
+      { team: fixture.team2, players: squads.team2 || [] }
+    ].forEach(group => {
+      const optgroup = document.createElement("optgroup");
+      optgroup.label = group.team;
+
+      group.players.forEach(player => {
+        const option = document.createElement("option");
+        option.value = player;
+        option.textContent = player;
+        optgroup.appendChild(option);
+      });
+
+      momSelect.appendChild(optgroup);
+    });
+
+    // Predictions are connected after their secure APIs are ready.
+    document.querySelectorAll(
+      "#prediction-form button, #prediction-form input, #prediction-form select"
+    ).forEach(control => {
+      control.disabled = true;
+    });
+
+    matchMessage.textContent =
+      "Match details loaded. Prediction submission will be enabled in the next step.";
+
+    dashboardLoaded = true;
+
+  } catch (error) {
+    console.error("Dashboard loading error:", error);
+
+    matchTitle.textContent = "Unable to load match details";
+    matchDetails.textContent = error.message;
+
+    matchMessage.textContent = error.message;
+  }
+}
+
+// ------------------------------
+// PLAYER LOGIN
+// ------------------------------
+
+loginForm.addEventListener("submit", async event => {
   event.preventDefault();
+
   const name = document.querySelector("#player-name").value.trim();
   const code = document.querySelector("#player-code").value.trim();
+
   loginMessage.textContent = "";
   loginMessage.className = "message";
+
   if (!/^\d{4}$/.test(code)) {
     loginMessage.textContent = "Enter your 4-digit access code.";
     return;
   }
+
   loginButton.disabled = true;
   loginButton.textContent = "Signing in…";
+
   try {
-   const response = await fetch("https://universal-fantasy-league.vercel.app/api/player-login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, code })
-    });
+    const response = await fetch(
+      `${API_BASE}/api/player-login`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ name, code })
+      }
+    );
+
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Unable to sign in.");
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to sign in.");
+    }
+
     await signInWithCustomToken(auth, result.customToken);
+
     sessionStorage.setItem("uflPlayerName", result.playerName);
-    showDashboard(result.playerName);
+
+    await loadDashboard();
+
   } catch (error) {
-    loginMessage.textContent = error.message || "Login failed. Please try again.";
+    loginMessage.textContent =
+      error.message || "Login failed. Please try again.";
+
   } finally {
     loginButton.disabled = false;
     loginButton.textContent = "Login to UFL";
   }
 });
 
+// ------------------------------
+// LOGOUT
+// ------------------------------
+
 document.querySelector("#logout-button").addEventListener("click", async () => {
   await signOut(auth);
+
   sessionStorage.removeItem("uflPlayerName");
+
+  dashboardLoaded = false;
+
   showLogin();
 });
 
-onAuthStateChanged(auth, (user) => {
-  if (user) showDashboard(sessionStorage.getItem("uflPlayerName") || "Player");
-  else showLogin();
+// ------------------------------
+// RESTORE EXISTING SESSION
+// ------------------------------
+
+onAuthStateChanged(auth, async user => {
+  if (user) {
+    showDashboard(sessionStorage.getItem("uflPlayerName") || "Player");
+
+    if (!dashboardLoaded) {
+      await loadDashboard();
+    }
+  } else {
+    dashboardLoaded = false;
+    showLogin();
+  }
 });
