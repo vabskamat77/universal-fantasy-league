@@ -305,6 +305,131 @@ document.querySelector("#save-winner").addEventListener(
   saveWinnerPrediction
 );
 
+
+// ------------------------------
+// MAN OF THE MATCH PREDICTION
+// ------------------------------
+
+async function loadMomPrediction(fixture) {
+  const momSelect = document.querySelector("#prediction-mom");
+  const saveButton = document.querySelector("#save-mom");
+  const predictionMessage = document.querySelector("#prediction-message");
+
+  const startTimestamp = Number(fixture.startTimestamp);
+
+  momLocked =
+    !Number.isFinite(startTimestamp) ||
+    Date.now() >= startTimestamp;
+
+  momSelect.disabled = true;
+  saveButton.disabled = true;
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-predictions?matchId=${encodeURIComponent(fixture.id)}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load Man of the Match prediction.");
+    }
+
+    momSelect.value = result.mom || "";
+
+    if (momLocked) {
+      momSelect.disabled = true;
+      saveButton.disabled = true;
+    } else {
+      momSelect.disabled = false;
+      saveButton.disabled = false;
+    }
+
+  } catch (error) {
+    console.error("Man of the Match loading error:", error);
+
+    momSelect.disabled = true;
+    saveButton.disabled = true;
+  }
+}
+
+async function saveMomPrediction() {
+  const momSelect = document.querySelector("#prediction-mom");
+  const saveButton = document.querySelector("#save-mom");
+  const predictionMessage = document.querySelector("#prediction-message");
+
+  if (!currentFixture || momLocked) {
+    predictionMessage.textContent =
+      "Man of the Match predictions are currently locked.";
+    return;
+  }
+
+  const mom = momSelect.value;
+
+  if (!mom) {
+    predictionMessage.textContent =
+      "Please select your Man of the Match prediction.";
+    return;
+  }
+
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving...";
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-predictions`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          matchId: currentFixture.id,
+          mom
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to save Man of the Match prediction.");
+    }
+
+    predictionMessage.textContent =
+      `Success! Your Man of the Match prediction (${result.mom}) has been saved.`;
+
+  } catch (error) {
+    console.error("Man of the Match saving error:", error);
+    predictionMessage.textContent = error.message;
+
+  } finally {
+    saveButton.textContent = "Save Man of the Match";
+
+    if (!momLocked) {
+      saveButton.disabled = false;
+    }
+  }
+}
+
+document.querySelector("#save-mom").addEventListener(
+  "click",
+  saveMomPrediction
+);
+
+
+
 // ------------------------------
 // LOAD PLAYER DASHBOARD
 // ------------------------------
