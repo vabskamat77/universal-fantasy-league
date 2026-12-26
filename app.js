@@ -181,9 +181,8 @@ async function loadWinnerPrediction(fixture) {
   const startTimestamp = Number(fixture.startTimestamp);
 
   winnerLocked =
-    !Number.isFinite(startTimestamp) ||
-    Date.now() >= startTimestamp ||
-    fixture.status !== "Scheduled";
+  !Number.isFinite(startTimestamp) ||
+  Date.now() >= startTimestamp;
 
   winnerSelect.disabled = true;
   saveButton.disabled = true;
