@@ -9,12 +9,11 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAVngcjvvwPFSC9WCRY-zsblTbcK3KMZEs",
+  apiKey: "AIzaSyAVngcjvvWPFSC9WCRY-zsblTbcK3KMZEs",
   authDomain: "universal-fantasy-league.firebaseapp.com",
   projectId: "universal-fantasy-league",
   appId: "1:1021263052599:web:21e30c2fba943c4ff8a4b2"
 };
-
 
 const API_BASE = "https://universal-fantasy-league.vercel.app";
 
@@ -29,6 +28,8 @@ const loginMessage = document.querySelector("#login-message");
 const playerSelect = document.querySelector("#player-name");
 
 let dashboardLoaded = false;
+let currentFixture = null;
+let winnerLocked = true;
 
 // ------------------------------
 // LOAD ACTIVE PLAYER NAMES
@@ -45,7 +46,6 @@ async function loadActivePlayers() {
 
   try {
     const response = await fetch(`${API_BASE}/api/player-list`);
-
     const result = await response.json();
 
     if (!response.ok) {
@@ -89,7 +89,7 @@ async function loadActivePlayers() {
     playerSelect.appendChild(errorOption);
 
     loginMessage.textContent =
-      "Unable to load player names. Please refresh the page and try again.";
+      "Unable to load player names. Please refresh the page.";
   }
 }
 
@@ -166,12 +166,144 @@ function formatMatchTimes(timestamp) {
     timeZoneName: "short"
   }).format(date);
 
-  return {
-    istDate,
-    istTime,
-    localTime
-  };
+  return { istDate, istTime, localTime };
 }
+
+// ------------------------------
+// WINNER PREDICTION
+// ------------------------------
+
+async function loadWinnerPrediction(fixture) {
+  const winnerSelect = document.querySelector("#prediction-winner");
+  const saveButton = document.querySelector("#save-winner");
+  const predictionMessage = document.querySelector("#prediction-message");
+
+  const startTimestamp = Number(fixture.startTimestamp);
+
+  winnerLocked =
+    !Number.isFinite(startTimestamp) ||
+    Date.now() >= startTimestamp ||
+    fixture.status !== "Scheduled";
+
+  winnerSelect.disabled = true;
+  saveButton.disabled = true;
+
+  predictionMessage.textContent = "Loading your winner prediction...";
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-predictions?matchId=${encodeURIComponent(fixture.id)}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load your prediction.");
+    }
+
+    winnerSelect.value = result.winner || "";
+
+    if (winnerLocked) {
+      winnerSelect.disabled = true;
+      saveButton.disabled = true;
+
+      predictionMessage.textContent =
+        "Winner prediction is locked because the match has started or is no longer scheduled.";
+
+    } else {
+      winnerSelect.disabled = false;
+      saveButton.disabled = false;
+
+      predictionMessage.textContent = result.winner
+        ? "Your saved winner prediction is shown above. You can change it until the match starts."
+        : "Select your predicted winning team and save your prediction.";
+    }
+
+  } catch (error) {
+    console.error("Winner prediction loading error:", error);
+
+    winnerSelect.disabled = true;
+    saveButton.disabled = true;
+
+    predictionMessage.textContent = error.message;
+  }
+}
+
+async function saveWinnerPrediction() {
+  const winnerSelect = document.querySelector("#prediction-winner");
+  const saveButton = document.querySelector("#save-winner");
+  const predictionMessage = document.querySelector("#prediction-message");
+
+  if (!currentFixture || winnerLocked) {
+    predictionMessage.textContent =
+      "Winner predictions are currently locked.";
+    return;
+  }
+
+  const winner = winnerSelect.value;
+
+  if (!winner) {
+    predictionMessage.textContent =
+      "Please select your predicted winning team.";
+    return;
+  }
+
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving...";
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-predictions`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          matchId: currentFixture.id,
+          winner
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to save prediction.");
+    }
+
+    predictionMessage.textContent =
+      `Success! Your winner prediction (${result.winner}) has been saved.`;
+
+  } catch (error) {
+    console.error("Winner prediction saving error:", error);
+
+    predictionMessage.textContent = error.message;
+
+  } finally {
+    saveButton.textContent = "Save Winner";
+
+    if (!winnerLocked) {
+      saveButton.disabled = false;
+    }
+  }
+}
+
+document.querySelector("#save-winner").addEventListener(
+  "click",
+  saveWinnerPrediction
+);
 
 // ------------------------------
 // LOAD PLAYER DASHBOARD
@@ -217,6 +349,7 @@ async function loadDashboard() {
     const fixture = result.nextFixture;
 
     if (!fixture) {
+      currentFixture = null;
       matchTitle.textContent = "No upcoming match";
       matchDetails.textContent =
         "There are currently no scheduled upcoming fixtures.";
@@ -229,6 +362,8 @@ async function loadDashboard() {
       dashboardLoaded = true;
       return;
     }
+
+    currentFixture = fixture;
 
     document.querySelector("#prediction-section").classList.remove("hidden");
 
@@ -249,7 +384,8 @@ async function loadDashboard() {
     // Populate winner dropdown
     const winnerSelect = document.querySelector("#prediction-winner");
 
-    winnerSelect.innerHTML = '<option value="">Select winning team</option>';
+    winnerSelect.innerHTML =
+      '<option value="">Select winning team</option>';
 
     [fixture.team1, fixture.team2].forEach(team => {
       const option = document.createElement("option");
@@ -282,15 +418,18 @@ async function loadDashboard() {
       momSelect.appendChild(optgroup);
     });
 
-    // Predictions will be enabled when their secure APIs are ready.
+    // Disable all prediction controls first.
     document.querySelectorAll(
       "#prediction-form button, #prediction-form input, #prediction-form select"
     ).forEach(control => {
       control.disabled = true;
     });
 
+    // Enable only the winner prediction feature.
+    await loadWinnerPrediction(fixture);
+
     matchMessage.textContent =
-      "Match details loaded. Prediction submission will be enabled in the next step.";
+      "Your upcoming match details are loaded.";
 
     dashboardLoaded = true;
 
@@ -374,6 +513,7 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
   sessionStorage.removeItem("uflPlayerName");
 
   dashboardLoaded = false;
+  currentFixture = null;
 
   showLogin();
   await loadActivePlayers();
@@ -392,6 +532,7 @@ onAuthStateChanged(auth, async user => {
     }
   } else {
     dashboardLoaded = false;
+    currentFixture = null;
     showLogin();
   }
 });
