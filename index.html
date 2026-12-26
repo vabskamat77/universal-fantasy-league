@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,6 +10,7 @@
 </head>
 <body>
   <main class="shell">
+
     <header class="brand">
       <img src="assets/ufl-logo.webp" alt="Universal logo" class="logo">
       <div>
@@ -18,60 +20,336 @@
       </div>
     </header>
 
+    <!-- PLAYER LOGIN -->
     <section id="login-view" class="panel login-panel">
       <div class="section-heading">
         <span class="pill">PLAYER ACCESS</span>
         <h2>Welcome to UFL</h2>
         <p>Sign in to view the league and submit your match predictions.</p>
       </div>
+
       <form id="login-form">
         <label for="player-name">Player name</label>
-        <input id="player-name" name="name" autocomplete="username" maxlength="60"
-               placeholder="Enter your registered name" required>
+        <input
+          id="player-name"
+          name="name"
+          autocomplete="username"
+          maxlength="60"
+          placeholder="Enter your registered name"
+          required
+        >
+
         <label for="player-code">4-digit access code</label>
-        <input id="player-code" name="code" inputmode="numeric" autocomplete="one-time-code"
-               pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
-        <button class="primary-button" type="submit" id="login-button">Login to UFL</button>
+        <input
+          id="player-code"
+          name="code"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9]{4}"
+          maxlength="4"
+          placeholder="••••"
+          required
+        >
+
+        <button class="primary-button" type="submit" id="login-button">
+          Login to UFL
+        </button>
+
         <p id="login-message" class="message" role="status"></p>
       </form>
-      <p class="small-note">Access is available only to players registered by the UFL administrator.</p>
+
+      <p class="small-note">
+        Access is available only to players registered by the UFL administrator.
+      </p>
     </section>
 
+    <!-- PLAYER DASHBOARD -->
     <section id="dashboard-view" class="hidden">
+
       <div class="dashboard-top">
         <div>
           <span class="pill">PLAYER DASHBOARD</span>
           <h2>Welcome, <span id="welcome-name">Player</span></h2>
           <p class="muted">Your UFL season starts here.</p>
         </div>
-        <button id="logout-button" class="quiet-button">Log out</button>
+
+        <button id="logout-button" class="quiet-button">
+          Log out
+        </button>
       </div>
-      <div class="dashboard-grid">
+
+      <!-- DASHBOARD NAVIGATION -->
+      <nav class="admin-tabs player-tabs">
+        <button class="admin-tab active" data-player-tab="main">
+          Main Page
+        </button>
+        <button class="admin-tab" data-player-tab="results">
+          Past Results
+        </button>
+        <button class="admin-tab" data-player-tab="standings">
+          Standings
+        </button>
+        <button class="admin-tab" data-player-tab="settings">
+          Settings
+        </button>
+      </nav>
+
+      <!-- MAIN PAGE -->
+      <section id="player-tab-main" class="player-tab-panel">
+
         <article class="panel match-card">
+
           <p class="eyebrow">UPCOMING MATCH</p>
-          <h3 id="match-title">Fixtures will appear here</h3>
-          <p id="match-details" class="muted">The administrator will publish the IPL match schedule.</p>
-          <div class="prediction-placeholder">
-            <span class="placeholder-icon">🏏</span>
-            <div>
-              <strong>Match predictions</strong>
-              <p>Winner · Player of the Match · 1st innings score</p>
-            </div>
+
+          <h3 id="match-title">Loading upcoming match...</h3>
+
+          <p id="match-details" class="muted">
+            Please wait while match details are loaded.
+          </p>
+
+          <div id="match-time-display" class="match-time-display">
+            <p>
+              Match time:
+              <strong id="match-ist-time">--:-- IST</strong>
+            </p>
+            <p id="match-local-time" class="muted">
+              Local time: --
+            </p>
           </div>
-          <button class="primary-button" disabled>Predictions opening soon</button>
+
+          <p id="match-message" class="message" role="status"></p>
+
+          <div id="prediction-section" class="prediction-section">
+
+            <h3>Match Predictions</h3>
+
+            <form id="prediction-form">
+
+              <label for="prediction-winner">
+                Match Winner
+              </label>
+
+              <select id="prediction-winner">
+                <option value="">Select winning team</option>
+              </select>
+
+              <button
+                type="button"
+                id="save-winner"
+                class="primary-button"
+              >
+                Submit Winner
+              </button>
+
+              <div class="form-divider"></div>
+
+              <label for="prediction-mom">
+                Man of the Match
+              </label>
+
+              <select id="prediction-mom">
+                <option value="">Select player</option>
+              </select>
+
+              <button
+                type="button"
+                id="save-mom"
+                class="primary-button"
+              >
+                Submit Man of the Match
+              </button>
+
+              <div class="form-divider"></div>
+
+              <label for="prediction-score">
+                1st Innings Score Prediction
+              </label>
+
+              <input
+                type="number"
+                id="prediction-score"
+                min="0"
+                max="1000"
+                placeholder="Enter predicted runs"
+              >
+
+              <button
+                type="button"
+                id="save-score"
+                class="primary-button"
+              >
+                Submit Score
+              </button>
+
+              <div class="form-divider"></div>
+
+              <label class="checkbox-label" for="prediction-powerplay">
+                <input
+                  type="checkbox"
+                  id="prediction-powerplay"
+                >
+                Powerplay?
+              </label>
+
+              <button
+                type="button"
+                id="save-powerplay"
+                class="primary-button"
+              >
+                Submit Powerplay Prediction
+              </button>
+
+              <p id="prediction-message" class="message" role="status"></p>
+
+            </form>
+          </div>
+
         </article>
-        <article class="panel side-card">
-          <p class="eyebrow">YOUR LEAGUE</p>
-          <h3>UFL standings</h3>
-          <p class="muted">The leaderboard will appear here once the season begins.</p>
-          <div class="empty-state">🏆<br>Leaderboard coming soon</div>
+
+      </section>
+
+      <!-- PAST RESULTS -->
+      <section id="player-tab-results" class="player-tab-panel hidden">
+
+        <article class="panel">
+
+          <p class="eyebrow">MATCH HISTORY</p>
+          <h3>Past Results</h3>
+
+          <label for="results-match-select">
+            Select Match
+          </label>
+
+          <select id="results-match-select">
+            <option value="">No completed matches available</option>
+          </select>
+
+          <label for="results-player-select">
+            View Player
+          </label>
+
+          <select id="results-player-select">
+            <option value="">My Predictions</option>
+          </select>
+
+          <div id="past-results-content" class="empty-state">
+            Completed match results and published points will appear here.
+          </div>
+
         </article>
-      </div>
-      <p class="footer-note">Universal Fantasy League · Private league</p>
+
+      </section>
+
+      <!-- STANDINGS -->
+      <section id="player-tab-standings" class="player-tab-panel hidden">
+
+        <article class="panel">
+
+          <p class="eyebrow">LEAGUE LEADERBOARD</p>
+          <h3>UFL Standings</h3>
+
+          <label for="standings-match-select">
+            Standings as of Game
+          </label>
+
+          <select id="standings-match-select">
+            <option value="">Select game</option>
+          </select>
+
+          <div id="standings-content" class="empty-state">
+            Standings will appear here once match points are published.
+          </div>
+
+        </article>
+
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="player-tab-settings" class="player-tab-panel hidden">
+
+        <article class="panel">
+
+          <p class="eyebrow">ACCOUNT SETTINGS</p>
+          <h3>Change Access Code</h3>
+
+          <p class="muted">
+            Update your personal 4-digit UFL login code.
+          </p>
+
+          <form id="change-code-form">
+
+            <label for="current-code">
+              Current 4-digit code
+            </label>
+
+            <input
+              type="password"
+              id="current-code"
+              inputmode="numeric"
+              pattern="[0-9]{4}"
+              maxlength="4"
+              autocomplete="current-password"
+              placeholder="Enter current code"
+              required
+            >
+
+            <label for="new-code">
+              New 4-digit code
+            </label>
+
+            <input
+              type="password"
+              id="new-code"
+              inputmode="numeric"
+              pattern="[0-9]{4}"
+              maxlength="4"
+              autocomplete="new-password"
+              placeholder="Enter new code"
+              required
+            >
+
+            <label for="confirm-code">
+              Confirm new code
+            </label>
+
+            <input
+              type="password"
+              id="confirm-code"
+              inputmode="numeric"
+              pattern="[0-9]{4}"
+              maxlength="4"
+              autocomplete="new-password"
+              placeholder="Confirm new code"
+              required
+            >
+
+            <button
+              type="submit"
+              id="change-code-button"
+              class="primary-button"
+            >
+              Change Access Code
+            </button>
+
+            <p id="settings-message" class="message" role="status"></p>
+
+          </form>
+
+        </article>
+
+      </section>
+
+      <p class="footer-note">
+        Universal Fantasy League · Private league
+      </p>
+
     </section>
 
     <footer>© Universal Fantasy League</footer>
+
   </main>
+
   <script type="module" src="app.js"></script>
+
 </body>
 </html>
