@@ -429,6 +429,110 @@ document.querySelector("#save-mom").addEventListener(
 );
 
 
+ // ------------------------------
+ // SCORE PREDICTION
+ // ------------------------------
+
+async function loadScorePrediction(fixture) {
+  const scoreInput = document.querySelector("#prediction-score");
+  const saveButton = document.querySelector("#save-score");
+
+  scoreInput.disabled = true;
+  saveButton.disabled = true;
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-predictions?matchId=${encodeURIComponent(fixture.id)}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load score prediction.");
+    }
+
+    scoreInput.value =
+      result.score !== null && result.score !== undefined
+        ? result.score
+        : "";
+
+    // Score prediction remains editable even after match start.
+    scoreInput.disabled = false;
+    saveButton.disabled = false;
+
+  } catch (error) {
+    console.error("Score prediction loading error:", error);
+    scoreInput.disabled = true;
+    saveButton.disabled = true;
+  }
+}
+
+async function saveScorePrediction() {
+  const scoreInput = document.querySelector("#prediction-score");
+  const saveButton = document.querySelector("#save-score");
+  const predictionMessage = document.querySelector("#prediction-message");
+
+  const score = scoreInput.value.trim();
+
+  if (!/^\d{1,3}$/.test(score)) {
+    predictionMessage.textContent =
+      "Enter a whole number between 0 and 999.";
+    return;
+  }
+
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving...";
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-predictions`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          matchId: currentFixture.id,
+          score: Number(score)
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to save score prediction.");
+    }
+
+    predictionMessage.textContent =
+      `Success! Your 1st innings score prediction (${result.score}) has been saved.`;
+
+  } catch (error) {
+    console.error("Score prediction saving error:", error);
+    predictionMessage.textContent = error.message;
+
+  } finally {
+    saveButton.textContent = "Save Score Prediction";
+    saveButton.disabled = false;
+  }
+}
+
+document.querySelector("#save-score").addEventListener(
+  "click",
+  saveScorePrediction
+);
+
 
 // ------------------------------
 // LOAD PLAYER DASHBOARD
