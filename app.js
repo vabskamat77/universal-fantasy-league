@@ -33,6 +33,15 @@ let winnerLocked = true;
 let momLocked = true;
 let powerplayLocked = true;
 
+function updateSavedPrediction(displayId, buttonId, value, isSaved) {
+  const display = document.querySelector(`#${displayId}`);
+  const button = document.querySelector(`#${buttonId}`);
+
+  display.textContent = isSaved ? String(value) : "";
+  button.textContent = isSaved ? "Change/Update" : "Submit";
+}
+
+
 // ------------------------------
 // LOAD ACTIVE PLAYER NAMES
 // ------------------------------
@@ -211,6 +220,12 @@ async function loadWinnerPrediction(fixture) {
     }
 
     winnerSelect.value = result.winner || "";
+    updateSavedPrediction(
+  "saved-winner",
+  "save-winner",
+  result.winner || "",
+  !!result.winner
+);
 
     if (winnerLocked) {
       winnerSelect.disabled = true;
@@ -283,7 +298,13 @@ async function saveWinnerPrediction() {
     if (!response.ok) {
       throw new Error(result.error || "Unable to save prediction.");
     }
-
+updateSavedPrediction(
+  "saved-winner",
+  "save-winner",
+  result.winner,
+  true
+);
+    
     predictionMessage.textContent =
       `Success! Your winner prediction (${result.winner}) has been saved.`;
 
@@ -293,8 +314,10 @@ async function saveWinnerPrediction() {
     predictionMessage.textContent = error.message;
 
   } finally {
-    saveButton.textContent = "Save Winner";
-
+    saveButton.textContent =
+  document.querySelector("#saved-winner").textContent
+    ? "Change/Update"
+    : "Submit";
     if (!winnerLocked) {
       saveButton.disabled = false;
     }
@@ -345,6 +368,12 @@ async function loadMomPrediction(fixture) {
     }
 
     momSelect.value = result.mom || "";
+    updateSavedPrediction(
+  "saved-mom",
+  "save-mom",
+  result.mom || "",
+  !!result.mom
+);
 
     if (momLocked) {
       momSelect.disabled = true;
@@ -407,7 +436,12 @@ async function saveMomPrediction() {
     if (!response.ok) {
       throw new Error(result.error || "Unable to save Man of the Match prediction.");
     }
-
+updateSavedPrediction(
+  "saved-mom",
+  "save-mom",
+  result.mom,
+  true
+);
     predictionMessage.textContent =
       `Success! Your Man of the Match prediction (${result.mom}) has been saved.`;
 
@@ -416,7 +450,10 @@ async function saveMomPrediction() {
     predictionMessage.textContent = error.message;
 
   } finally {
-    saveButton.textContent = "Save Man of the Match";
+    saveButton.textContent =
+  document.querySelector("#saved-mom").textContent
+    ? "Change/Update"
+    : "Submit";
 
     if (!momLocked) {
       saveButton.disabled = false;
@@ -464,6 +501,12 @@ async function loadScorePrediction(fixture) {
       result.score !== null && result.score !== undefined
         ? result.score
         : "";
+    updateSavedPrediction(
+  "saved-score",
+  "save-score",
+  result.score,
+  result.score !== null && result.score !== undefined
+);
 
     // Score prediction remains editable even after match start.
     scoreInput.disabled = false;
@@ -515,7 +558,12 @@ async function saveScorePrediction() {
     if (!response.ok) {
       throw new Error(result.error || "Unable to save score prediction.");
     }
-
+updateSavedPrediction(
+  "saved-score",
+  "save-score",
+  result.score,
+  true
+);
     predictionMessage.textContent =
       `Success! Your 1st innings score prediction (${result.score}) has been saved.`;
 
@@ -524,7 +572,10 @@ async function saveScorePrediction() {
     predictionMessage.textContent = error.message;
 
   } finally {
-    saveButton.textContent = "Save Score Prediction";
+    saveButton.textContent =
+  document.querySelector("#saved-score").textContent
+    ? "Change/Update"
+    : "Submit";
     saveButton.disabled = false;
   }
 }
@@ -572,6 +623,12 @@ async function loadPowerplayPrediction(fixture) {
     }
 
     powerplayInput.checked = result.powerplay === true;
+    updateSavedPrediction(
+  "saved-powerplay",
+  "save-powerplay",
+  result.powerplay === true ? "Yes" : "No",
+  result.powerplay !== null && result.powerplay !== undefined
+);
 
     if (!powerplayLocked) {
       powerplayInput.disabled = false;
@@ -624,7 +681,12 @@ async function savePowerplayPrediction() {
     if (!response.ok) {
       throw new Error(result.error || "Unable to save Powerplay prediction.");
     }
-
+updateSavedPrediction(
+  "saved-powerplay",
+  "save-powerplay",
+  result.powerplay ? "Yes" : "No",
+  true
+);
     predictionMessage.textContent =
       `Success! Your Powerplay prediction (${result.powerplay ? "Yes" : "No"}) has been saved.`;
 
@@ -633,7 +695,10 @@ async function savePowerplayPrediction() {
     predictionMessage.textContent = error.message;
 
   } finally {
-    saveButton.textContent = "Save Powerplay Prediction";
+    saveButton.textContent =
+  document.querySelector("#saved-powerplay").textContent
+    ? "Change/Update"
+    : "Submit";
 
     if (!powerplayLocked) {
       saveButton.disabled = false;
