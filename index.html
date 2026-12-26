@@ -124,85 +124,84 @@
 
             <h3>Match Predictions</h3>
 
-            <form id="prediction-form">
+           
+<form id="prediction-form">
 
-              <label for="prediction-winner">
-                Match Winner
-              </label>
+  <div class="prediction-item">
+    <div class="prediction-heading-row">
+      <label for="prediction-winner">Match Winner</label>
+      <span id="saved-winner" class="saved-prediction"></span>
+    </div>
 
-              <select id="prediction-winner">
-                <option value="">Select winning team</option>
-              </select>
+    <select id="prediction-winner">
+      <option value="">Select winning team</option>
+    </select>
 
-              <button
-                type="button"
-                id="save-winner"
-                class="primary-button"
-              >
-                Submit Winner
-              </button>
+    <button type="button" id="save-winner" class="primary-button">
+      Submit
+    </button>
+  </div>
 
-              <div class="form-divider"></div>
+  <div class="form-divider"></div>
 
-              <label for="prediction-mom">
-                Man of the Match
-              </label>
+  <div class="prediction-item">
+    <div class="prediction-heading-row">
+      <label for="prediction-mom">Man of the Match</label>
+      <span id="saved-mom" class="saved-prediction"></span>
+    </div>
 
-              <select id="prediction-mom">
-                <option value="">Select player</option>
-              </select>
+    <select id="prediction-mom">
+      <option value="">Select player</option>
+    </select>
 
-              <button
-                type="button"
-                id="save-mom"
-                class="primary-button"
-              >
-                Submit Man of the Match
-              </button>
+    <button type="button" id="save-mom" class="primary-button">
+      Submit
+    </button>
+  </div>
 
-              <div class="form-divider"></div>
+  <div class="form-divider"></div>
 
-              <label for="prediction-score">
-                1st Innings Score Prediction
-              </label>
+  <div class="prediction-item">
+    <div class="prediction-heading-row">
+      <label for="prediction-score">1st Innings Score</label>
+      <span id="saved-score" class="saved-prediction"></span>
+    </div>
 
-              <input
-                type="number"
-                id="prediction-score"
-                min="0"
-                max="1000"
-                placeholder="Enter predicted runs"
-              >
+    <input
+      type="number"
+      id="prediction-score"
+      min="0"
+      max="999"
+      placeholder="Enter predicted runs"
+    >
 
-              <button
-                type="button"
-                id="save-score"
-                class="primary-button"
-              >
-                Submit Score
-              </button>
+    <button type="button" id="save-score" class="primary-button">
+      Submit
+    </button>
+  </div>
 
-              <div class="form-divider"></div>
+  <div class="form-divider"></div>
 
-              <label class="checkbox-label" for="prediction-powerplay">
-                <input
-                  type="checkbox"
-                  id="prediction-powerplay"
-                >
-                Powerplay?
-              </label>
+  <div class="prediction-item">
+    <div class="prediction-heading-row">
+      <label for="prediction-powerplay">Powerplay</label>
+      <span id="saved-powerplay" class="saved-prediction"></span>
+    </div>
 
-              <button
-                type="button"
-                id="save-powerplay"
-                class="primary-button"
-              >
-                Submit Powerplay Prediction
-              </button>
+    <label class="checkbox-label powerplay-checkbox" for="prediction-powerplay">
+      <input type="checkbox" id="prediction-powerplay">
+      <span>Yes</span>
+    </label>
 
-              <p id="prediction-message" class="message" role="status"></p>
+    <button type="button" id="save-powerplay" class="primary-button">
+      Submit
+    </button>
+  </div>
 
-            </form>
+  <p id="prediction-message" class="message" role="status"></p>
+
+</form>
+ 
           </div>
 
         </article>
