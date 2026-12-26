@@ -11,6 +11,7 @@ const firebaseConfig = {
   appId: "1:1021263052599:web:21e30c2fba943c4ff8a4b2"
 };
 
+
 const API_BASE = "https://universal-fantasy-league.vercel.app";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
