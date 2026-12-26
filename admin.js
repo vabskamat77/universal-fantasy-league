@@ -314,7 +314,14 @@ async function loadPlayers() {
 
         row.append(reactivate);
       }
+      list.append(row);
+    });
+  } catch (error) {
+    list.textContent = error.message;
+  }
+}
 
+      
 // Create the edit form dynamically without changing Admin HTML.
 const playerEditor = createPlayerEditor();
 $("#player-list").parentElement.insertBefore(
