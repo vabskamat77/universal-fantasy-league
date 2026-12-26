@@ -30,6 +30,7 @@ const playerSelect = document.querySelector("#player-name");
 let dashboardLoaded = false;
 let currentFixture = null;
 let winnerLocked = true;
+let momLocked = true;
 
 // ------------------------------
 // LOAD ACTIVE PLAYER NAMES
