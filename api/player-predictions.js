@@ -89,8 +89,30 @@ module.exports = async (req, res) => {
       });
     }
 
-    const body = req.body || {};
-    const updates = {};
+const body = req.body || {};
+
+const includesWinnerMomPP =
+  Object.prototype.hasOwnProperty.call(body, "winner") ||
+  Object.prototype.hasOwnProperty.call(body, "mom") ||
+  Object.prototype.hasOwnProperty.call(body, "powerplay");
+
+const includesScore =
+  Object.prototype.hasOwnProperty.call(body, "score");
+
+// Enforce administrator-controlled locks before processing any updates.
+if (includesWinnerMomPP && fixture.lockWinnerMomPP === true) {
+  return res.status(400).json({
+    error: "Winner, Man of the Match and Powerplay predictions are locked by the administrator."
+  });
+}
+
+if (includesScore && fixture.lockScore === true) {
+  return res.status(400).json({
+    error: "1st Innings Score prediction is locked by the administrator."
+  });
+}
+
+const updates = {};
 
     // Score prediction is editable even after the match starts.
     if (Object.prototype.hasOwnProperty.call(body, "score")) {
