@@ -31,6 +31,7 @@ let dashboardLoaded = false;
 let currentFixture = null;
 let winnerLocked = true;
 let momLocked = true;
+let powerplayLocked = true;
 
 // ------------------------------
 // LOAD ACTIVE PLAYER NAMES
@@ -534,6 +535,117 @@ document.querySelector("#save-score").addEventListener(
 );
 
 
+ // ------------------------------
+ // POWERPLAY PREDICTION
+ // ------------------------------
+
+async function loadPowerplayPrediction(fixture) {
+  const powerplayInput = document.querySelector("#prediction-powerplay");
+  const saveButton = document.querySelector("#save-powerplay");
+
+  const startTimestamp = Number(fixture.startTimestamp);
+
+  powerplayLocked =
+    !Number.isFinite(startTimestamp) ||
+    Date.now() >= startTimestamp;
+
+  powerplayInput.disabled = true;
+  saveButton.disabled = true;
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-predictions?matchId=${encodeURIComponent(fixture.id)}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load Powerplay prediction.");
+    }
+
+    powerplayInput.checked = result.powerplay === true;
+
+    if (!powerplayLocked) {
+      powerplayInput.disabled = false;
+      saveButton.disabled = false;
+    }
+
+  } catch (error) {
+    console.error("Powerplay prediction loading error:", error);
+    powerplayInput.disabled = true;
+    saveButton.disabled = true;
+  }
+}
+
+async function savePowerplayPrediction() {
+  const powerplayInput = document.querySelector("#prediction-powerplay");
+  const saveButton = document.querySelector("#save-powerplay");
+  const predictionMessage = document.querySelector("#prediction-message");
+
+  if (!currentFixture || powerplayLocked) {
+    predictionMessage.textContent =
+      "Powerplay predictions are locked because the match has started.";
+    return;
+  }
+
+  const powerplay = powerplayInput.checked;
+
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving...";
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-predictions`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          matchId: currentFixture.id,
+          powerplay
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to save Powerplay prediction.");
+    }
+
+    predictionMessage.textContent =
+      `Success! Your Powerplay prediction (${result.powerplay ? "Yes" : "No"}) has been saved.`;
+
+  } catch (error) {
+    console.error("Powerplay prediction saving error:", error);
+    predictionMessage.textContent = error.message;
+
+  } finally {
+    saveButton.textContent = "Save Powerplay Prediction";
+
+    if (!powerplayLocked) {
+      saveButton.disabled = false;
+    }
+  }
+}
+
+document.querySelector("#save-powerplay").addEventListener(
+  "click",
+  savePowerplayPrediction
+);
+
 // ------------------------------
 // LOAD PLAYER DASHBOARD
 // ------------------------------
@@ -654,10 +766,11 @@ async function loadDashboard() {
       control.disabled = true;
     });
 
-    // Enable winner, Man of the Match predictions and Score
+    // Enable winner, Man of the Match predictions, Score and powerplay
        await loadWinnerPrediction(fixture);
        await loadMomPrediction(fixture);
        await loadScorePrediction(fixture);
+       await loadPowerplayPrediction(fixture);
     
 
     matchMessage.textContent =
