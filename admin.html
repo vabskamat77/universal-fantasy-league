@@ -354,21 +354,103 @@
 
     </section>
 
-    <!-- POINTS -->
-    <section id="tab-points" class="admin-tab-panel hidden">
+   
+<!-- POINTS -->
+<section id="tab-points" class="admin-tab-panel hidden">
 
-      <h2>Points Management</h2>
-      <p class="muted">
-        Review completed matches, verify actual results and manage fantasy points.
-      </p>
+  <h2>Points Management</h2>
+  <p class="muted">
+    Configure the points awarded for each prediction.
+    Changes will apply to the league scoring system.
+  </p>
 
-      <div id="points-content">
-        <p class="muted">
-          Points management will be connected to match results in the next step.
-        </p>
-      </div>
+  <form id="scoring-settings-form" class="admin-form">
 
-    </section>
+    <h3>Match Winner</h3>
+
+    <label for="winner-correct">Correct prediction</label>
+    <input id="winner-correct" type="number" value="20" required>
+
+    <label for="winner-incorrect">Incorrect prediction</label>
+    <input id="winner-incorrect" type="number" value="-10" required>
+
+    <label for="winner-no-prediction">No prediction</label>
+    <input id="winner-no-prediction" type="number" value="-10" required>
+
+    <hr>
+
+    <h3>Man of the Match</h3>
+
+    <label for="mom-correct">Correct prediction</label>
+    <input id="mom-correct" type="number" value="50" required>
+
+    <label for="mom-incorrect">Incorrect prediction</label>
+    <input id="mom-incorrect" type="number" value="0" required>
+
+    <label for="mom-no-prediction">No prediction</label>
+    <input id="mom-no-prediction" type="number" value="0" required>
+
+    <hr>
+
+    <h3>1st Innings Score</h3>
+
+    <label for="score-exact">Exact score</label>
+    <input id="score-exact" type="number" value="50" required>
+
+    <label for="score-range-5">Within 5 runs</label>
+    <input id="score-range-5" type="number" value="20" required>
+
+    <label for="score-range-10">Within 10 runs</label>
+    <input id="score-range-10" type="number" value="10" required>
+
+    <label for="score-range-15">Within 15 runs</label>
+    <input id="score-range-15" type="number" value="5" required>
+
+    <label for="score-outside">Outside 15 runs</label>
+    <input id="score-outside" type="number" value="0" required>
+
+    <label for="score-no-prediction">No prediction</label>
+    <input id="score-no-prediction" type="number" value="0" required>
+
+    <hr>
+
+    <h3>Powerplay</h3>
+
+    <label for="powerplay-limit">Maximum Powerplays per player</label>
+    <input id="powerplay-limit" type="number" min="0" value="5" required>
+
+    <label for="powerplay-multiplier">Points multiplier</label>
+    <input id="powerplay-multiplier" type="number" min="1" value="2" required>
+
+    <p class="muted">
+      Powerplay doubles individual prediction points, negative points
+      and the bonus.
+    </p>
+
+    <hr>
+
+    <h3>Bonus Points</h3>
+
+    <label for="perfect-prediction-bonus">
+      Correct Winner + Correct Man of the Match + Exact Score
+    </label>
+    <input id="perfect-prediction-bonus" type="number"
+      value="250" required>
+
+    <p class="muted">
+      This bonus is also multiplied when Powerplay is used.
+    </p>
+
+    <button type="submit" class="primary-button"
+      id="save-scoring-settings">
+      Save Points Structure
+    </button>
+
+    <p id="scoring-settings-message" class="message"></p>
+
+  </form>
+
+</section>
 
   </section>
 
