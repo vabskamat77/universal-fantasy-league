@@ -28,35 +28,36 @@
         <p>Sign in to view the league and submit your match predictions.</p>
       </div>
 
-      <form id="login-form">
-        <label for="player-name">Player name</label>
-        <input
-          id="player-name"
-          name="name"
-          autocomplete="username"
-          maxlength="60"
-          placeholder="Enter your registered name"
-          required
-        >
+      
+<form id="login-form">
+  <label for="player-name">Select player</label>
+  <select
+    id="player-name"
+    name="name"
+    required
+  >
+    <option value="">Loading players...</option>
+  </select>
 
-        <label for="player-code">4-digit access code</label>
-        <input
-          id="player-code"
-          name="code"
-          inputmode="numeric"
-          autocomplete="one-time-code"
-          pattern="[0-9]{4}"
-          maxlength="4"
-          placeholder="••••"
-          required
-        >
+  <label for="player-code">4-digit access code</label>
+  <input
+    id="player-code"
+    name="code"
+    inputmode="numeric"
+    autocomplete="one-time-code"
+    pattern="[0-9]{4}"
+    maxlength="4"
+    placeholder="••••"
+    required
+  >
 
-        <button class="primary-button" type="submit" id="login-button">
-          Login to UFL
-        </button>
+  <button class="primary-button" type="submit" id="login-button">
+    Login to UFL
+  </button>
 
-        <p id="login-message" class="message" role="status"></p>
-      </form>
+  <p id="login-message" class="message" role="status"></p>
+</form>
+
 
       <p class="small-note">
         Access is available only to players registered by the UFL administrator.
