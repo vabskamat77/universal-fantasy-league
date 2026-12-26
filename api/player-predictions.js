@@ -83,6 +83,9 @@ module.exports = async (req, res) => {
         winner: prediction.winner || null,
         mom: prediction.mom || null,
         score: Number.isInteger(prediction.score) ? prediction.score : null
+        powerplay: typeof prediction.powerplay === "boolean"
+  ? prediction.powerplay
+  : null
       });
     }
 
@@ -108,9 +111,10 @@ module.exports = async (req, res) => {
     }
 
     // Winner and Man of the Match remain locked after match start.
-    const includesLockedPrediction =
-      Object.prototype.hasOwnProperty.call(body, "winner") ||
-      Object.prototype.hasOwnProperty.call(body, "mom");
+const includesLockedPrediction =
+  Object.prototype.hasOwnProperty.call(body, "winner") ||
+  Object.prototype.hasOwnProperty.call(body, "mom") ||
+  Object.prototype.hasOwnProperty.call(body, "powerplay");
 
     if (includesLockedPrediction) {
       if (fixture.status !== "Scheduled") {
@@ -169,7 +173,16 @@ module.exports = async (req, res) => {
 
       updates.mom = mom;
     }
+if (Object.prototype.hasOwnProperty.call(body, "powerplay")) {
+  if (typeof body.powerplay !== "boolean") {
+    return res.status(400).json({
+      error: "Powerplay prediction must be Yes or No."
+    });
+  }
 
+  updates.powerplay = body.powerplay;
+}
+  
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({
         error: "No prediction was provided."
@@ -196,6 +209,9 @@ module.exports = async (req, res) => {
       response.score = updates.score;
     }
 
+  if (Object.prototype.hasOwnProperty.call(updates, "powerplay")) {
+  response.powerplay = updates.powerplay;
+    }
     return res.status(200).json(response);
 
   } catch (error) {
