@@ -654,9 +654,10 @@ async function loadDashboard() {
       control.disabled = true;
     });
 
-    // Enable winner and Man of the Match predictions.
-     await loadWinnerPrediction(fixture);
-     await loadMomPrediction(fixture);
+    // Enable winner, Man of the Match predictions and Score
+       await loadWinnerPrediction(fixture);
+       await loadMomPrediction(fixture);
+       await loadScorePrediction(fixture);
     
 
     matchMessage.textContent =
