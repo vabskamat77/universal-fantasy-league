@@ -89,7 +89,7 @@ return res.status(200).json({
   lockWinnerMomPP: fixture.lockWinnerMomPP === true,
   lockScore: fixture.lockScore === true
 });
-      
+    }  
 const body = req.body || {};
 
 const includesWinnerMomPP =
