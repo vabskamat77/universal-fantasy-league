@@ -78,17 +78,18 @@ module.exports = async (req, res) => {
       const predictionDoc = await predictionRef.get();
       const prediction = predictionDoc.exists ? predictionDoc.data() : {};
 
-      return res.status(200).json({
-        matchId,
-        winner: prediction.winner || null,
-        mom: prediction.mom || null,
-        score: Number.isInteger(prediction.score) ? prediction.score : null,
-        powerplay: typeof prediction.powerplay === "boolean"
-  ? prediction.powerplay
-  : null
-      });
-    }
-
+return res.status(200).json({
+  matchId,
+  winner: prediction.winner || null,
+  mom: prediction.mom || null,
+  score: Number.isInteger(prediction.score) ? prediction.score : null,
+  powerplay: typeof prediction.powerplay === "boolean"
+    ? prediction.powerplay
+    : null,
+  lockWinnerMomPP: fixture.lockWinnerMomPP === true,
+  lockScore: fixture.lockScore === true
+});
+      
 const body = req.body || {};
 
 const includesWinnerMomPP =
