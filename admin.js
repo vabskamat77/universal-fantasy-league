@@ -523,7 +523,66 @@ function updateScoringFixtureSelection() {
           .reverse();
   }
 
+  renderScoringFixtures();
+}
+
+// --------------------------------------------------
+// SCORING - RENDER FIXTURE CARDS
+// --------------------------------------------------
+
+function createScoringField(labelText, type, value, attribute) {
+  const wrapper = document.createElement("div");
+  wrapper.style.marginBottom = "12px";
+
+  const label = document.createElement("label");
+  label.textContent = labelText;
+
+  const input = document.createElement("input");
+  input.type = type;
+  input.dataset.scoringField = attribute;
+  input.value = value ?? "";
+
+  if (type === "number") {
+    input.step = "any";
+  }
+
+  wrapper.append(label, input);
+  return wrapper;
+}
+
+function createScoringSelect(labelText, options, selected, attribute) {
+  const wrapper = document.createElement("div");
+  wrapper.style.marginBottom = "12px";
+
+  const label = document.createElement("label");
+  label.textContent = labelText;
+
+  const select = document.createElement("select");
+  select.dataset.scoringField = attribute;
+
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "No prediction";
+  select.append(placeholder);
+
+  options.forEach(value => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value;
+    select.append(option);
+  });
+
+  select.value = selected || "";
+
+  wrapper.append(label, select);
+  return wrapper;
+}
+
+function renderScoringFixtures() {
   const list = $("#scoring-fixtures-list");
+  const playerId = $("#scoring-player-select").value;
+
+  list.innerHTML = "";
 
   if (!scoringVisibleFixtures.length) {
     list.innerHTML =
@@ -531,8 +590,131 @@ function updateScoringFixtureSelection() {
     return;
   }
 
-  list.innerHTML =
-    '<p class="muted">Fixture data loaded. Scoring details will appear here in the next step.</p>';
+  scoringVisibleFixtures.forEach(fixture => {
+    const prediction = scoringData.predictions.find(item =>
+      item.matchId === fixture.id &&
+      item.playerId === playerId
+    ) || {};
+
+    const score = scoringData.scores.find(item =>
+      item.matchId === fixture.id &&
+      item.playerId === playerId
+    ) || {};
+
+    const overrides = score.manualOverrides || {};
+
+    const card = document.createElement("div");
+    card.className = "admin-form scoring-fixture-card";
+    card.dataset.matchId = fixture.id;
+    card.style.marginTop = "20px";
+
+    const heading = document.createElement("h3");
+    heading.textContent =
+      `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
+
+    const result = document.createElement("p");
+    result.className = "muted";
+    result.textContent =
+      `Actual result: Winner: ${fixture.winningTeam} · ` +
+      `MOM: ${fixture.manOfTheMatch} · ` +
+      `1st innings: ${fixture.innings1.runs} runs`;
+
+    const predictionHeading = document.createElement("h4");
+    predictionHeading.textContent = "Player Predictions";
+
+    const winner = createScoringSelect(
+      "Predicted winner",
+      [fixture.team1, fixture.team2],
+      prediction.winner,
+      "winner"
+    );
+
+    const mom = createScoringField(
+      "Predicted Man of the Match",
+      "text",
+      prediction.mom || "",
+      "mom"
+    );
+
+    const predictedScore = createScoringField(
+      "Predicted 1st innings score",
+      "number",
+      prediction.score,
+      "score"
+    );
+
+    const powerplay = document.createElement("p");
+    powerplay.textContent =
+      `Powerplay: ${prediction.powerplay === true ? "Used" : "Not used"}`;
+
+    const pointsHeading = document.createElement("h4");
+    pointsHeading.textContent = "Calculated Points";
+
+    const points = document.createElement("div");
+
+    [
+      ["Winner", "winnerPoints"],
+      ["MOM", "momPoints"],
+      ["Score", "scorePoints"],
+      ["Perfect Prediction Bonus", "bonusPoints"]
+    ].forEach(([label, key]) => {
+      const row = document.createElement("p");
+      row.textContent = `${label}: ${score[key] ?? 0}`;
+      points.append(row);
+    });
+
+    const multiplier = document.createElement("p");
+    multiplier.textContent =
+      `Powerplay multiplier: ${score.multiplier ?? 1}x`;
+
+    const total = document.createElement("h3");
+    total.textContent = `Total Points: ${score.totalPoints ?? 0}`;
+
+    const overrideHeading = document.createElement("h4");
+    overrideHeading.textContent = "Manual Points Overrides";
+
+    const overrideNote = document.createElement("p");
+    overrideNote.className = "muted";
+    overrideNote.textContent =
+      "Leave blank to use automatically calculated points.";
+
+    const overrideFields = document.createElement("div");
+
+    [
+      ["Winner points override", "winner"],
+      ["MOM points override", "mom"],
+      ["Score points override", "score"],
+      ["Bonus points override", "bonus"]
+    ].forEach(([label, key]) => {
+      overrideFields.append(
+        createScoringField(
+          label,
+          "number",
+          overrides[key],
+          `override-${key}`
+        )
+      );
+    });
+
+    card.append(
+      heading,
+      result,
+      predictionHeading,
+      winner,
+      mom,
+      predictedScore,
+      powerplay,
+      pointsHeading,
+      points,
+      multiplier,
+      total,
+      overrideHeading,
+      overrideNote,
+      overrideFields
+    );
+
+    list.append(card);
+  });
 }
 
 async function loadPlayerScoringData(playerId) {
