@@ -1629,6 +1629,7 @@ function populateTeamOptions() {
   });
 
   populateManOfMatchOptions();
+  populateImpactPlayerOptions();
 }
 
 function populateManOfMatchOptions(existingValue = "") {
@@ -1658,6 +1659,52 @@ function populateManOfMatchOptions(existingValue = "") {
   select.value = previous;
 }
 
+function populateImpactPlayerOptions(
+  existingPlayer1 = "",
+  existingPlayer2 = ""
+) {
+  const team1 = $("#match-team1").value;
+  const team2 = $("#match-team2").value;
+
+  const playerFields = [
+    {
+      selector: "#impact-player1",
+      team: team1,
+      existing: existingPlayer1
+    },
+    {
+      selector: "#impact-player2",
+      team: team2,
+      existing: existingPlayer2
+    }
+  ];
+
+  playerFields.forEach(field => {
+    const select = $(field.selector);
+    if (!select) return;
+
+    const previous = field.existing || select.value;
+
+    const names = settings.squads
+      .filter(player => player.team === field.team)
+      .map(player => player.name);
+
+    select.innerHTML = "";
+    option(select, "", "Select player");
+
+    [...new Set(names)].forEach(name => {
+      option(select, name, name);
+    });
+
+    // Preserve an existing saved player even if no longer in the squad.
+    if (previous && !names.includes(previous)) {
+      option(select, previous, `${previous} (existing entry)`);
+    }
+
+    select.value = previous;
+  });
+}
+
 $("#match-team1").addEventListener("change", () => {
   populateTeamOptions();
 });
@@ -1673,6 +1720,18 @@ $("#match-team2").addEventListener("change", () => {
 function toggleMatchResultFields() {
   $("#match-result-fields").hidden =
     $("#match-status").value !== "Completed";
+}
+
+function toggleImpactPlayerResultFields() {
+  const matchNumber = Number($("#match-number").value);
+
+  const isPlayoffMatch =
+    matchNumber >= 71 && matchNumber <= 74;
+
+  $("#impact-player-result-fields").classList.toggle(
+    "hidden",
+    !isPlayoffMatch
+  );
 }
 
 function showFixtureForm(fixture = null) {
@@ -1711,6 +1770,25 @@ function showFixtureForm(fixture = null) {
 
   populateManOfMatchOptions(fixture?.manOfTheMatch || "");
 
+  populateImpactPlayerOptions(
+  fixture?.impactPlayer1?.player || "",
+  fixture?.impactPlayer2?.player || ""
+);
+
+$("#impact-player1-runs").value =
+  fixture?.impactPlayer1?.runs ?? "";
+
+$("#impact-player1-wickets").value =
+  fixture?.impactPlayer1?.wickets ?? "";
+
+$("#impact-player2-runs").value =
+  fixture?.impactPlayer2?.runs ?? "";
+
+$("#impact-player2-wickets").value =
+  fixture?.impactPlayer2?.wickets ?? "";
+
+toggleImpactPlayerResultFields();
+
   $("#result-description").value = fixture?.resultDescription || "";
   toggleMatchResultFields();
 
@@ -1721,6 +1799,11 @@ function showFixtureForm(fixture = null) {
 $("#add-fixture-button").addEventListener("click", () => showFixtureForm());
 
 $("#match-status").addEventListener("change", toggleMatchResultFields);
+
+$("#match-number").addEventListener(
+  "input",
+  toggleImpactPlayerResultFields
+);
 
 $("#cancel-fixture-button").addEventListener("click", () => {
   $("#fixture-form").classList.add("hidden");
@@ -1914,7 +1997,19 @@ $("#fixture-form").addEventListener("submit", async event => {
         wickets: $("#innings2-wickets").value,
         overs: $("#innings2-overs").value.trim()
       },
-      manOfTheMatch: $("#man-of-match").value
+      manOfTheMatch: $("#man-of-match").value,
+
+impactPlayer1: {
+  player: $("#impact-player1").value,
+  runs: $("#impact-player1-runs").value,
+  wickets: $("#impact-player1-wickets").value
+},
+
+impactPlayer2: {
+  player: $("#impact-player2").value,
+  runs: $("#impact-player2-runs").value,
+  wickets: $("#impact-player2-wickets").value
+}
     };
 
     const id = $("#fixture-id").value;
