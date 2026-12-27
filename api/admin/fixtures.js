@@ -109,14 +109,17 @@ function setting(points, key, fallback) {
 }
 
 
-function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore) {
+function calculatePlayerScore(prediction, fixture, pointsSettings) {
   prediction = prediction || {};
+  pointsSettings = pointsSettings || {};
 
   const playoff = isPlayoffMatch(fixture);
 
   const predictedWinner = String(prediction.winner || "").trim();
   const predictedMom = String(prediction.mom || "").trim();
-  const predictedImpactPlayer = String(prediction.impactPlayer || "").trim();
+  const predictedImpactPlayer = String(
+    prediction.impactPlayer || ""
+  ).trim();
 
   const predictedScore =
     prediction.score === "" || prediction.score == null
@@ -146,133 +149,70 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
     ? Math.abs(predictedScore - actualScore)
     : null;
 
-  // ------------------------------------------
-  // MATCH WINNER POINTS
-  // ------------------------------------------
-
-  let winnerPoints;
-
-  if (playoff) {
-    winnerPoints = winnerCorrect ? 40 : -20;
-  } else {
-    winnerPoints = !hasWinnerPrediction
+  // MATCH WINNER
+  const winnerPoints = playoff
+    ? !hasWinnerPrediction
+      ? setting(pointsSettings, "playoffWinnerNoPrediction", -20)
+      : winnerCorrect
+        ? setting(pointsSettings, "playoffWinnerCorrect", 40)
+        : setting(pointsSettings, "playoffWinnerIncorrect", -20)
+    : !hasWinnerPrediction
       ? setting(pointsSettings, "winnerNoPrediction", -10)
       : winnerCorrect
         ? setting(pointsSettings, "winnerCorrect", 20)
         : setting(pointsSettings, "winnerIncorrect", -10);
-  }
 
-  // ------------------------------------------
-  // MAN OF THE MATCH POINTS
-  // ------------------------------------------
-
-  let momPoints;
-
-  if (playoff) {
-    momPoints = momCorrect ? 100 : 0;
-  } else {
-    momPoints = !hasMomPrediction
+  // MAN OF THE MATCH
+  const momPoints = playoff
+    ? !hasMomPrediction
+      ? setting(pointsSettings, "playoffMomNoPrediction", 0)
+      : momCorrect
+        ? setting(pointsSettings, "playoffMomCorrect", 100)
+        : setting(pointsSettings, "playoffMomIncorrect", 0)
+    : !hasMomPrediction
       ? setting(pointsSettings, "momNoPrediction", 0)
       : momCorrect
         ? setting(pointsSettings, "momCorrect", 50)
         : setting(pointsSettings, "momIncorrect", 0);
-  }
 
-  // ------------------------------------------
-  // FIRST INNINGS SCORE POINTS
-  // ------------------------------------------
-
+  // FIRST INNINGS SCORE
   let scorePoints = 0;
 
   if (!hasScorePrediction) {
     scorePoints = playoff
-      ? 0
+      ? setting(pointsSettings, "playoffScoreNoPrediction", 0)
       : setting(pointsSettings, "scoreNoPrediction", 0);
-
   } else if (scoreDifference === 0) {
     scorePoints = playoff
-      ? 100
+      ? setting(pointsSettings, "playoffScoreExact", 100)
       : setting(pointsSettings, "scoreExact", 50);
-
   } else if (scoreDifference <= 5) {
     scorePoints = playoff
-      ? 40
+      ? setting(pointsSettings, "playoffScoreRange5", 40)
       : setting(pointsSettings, "scoreRange5", 20);
-
   } else if (scoreDifference <= 10) {
     scorePoints = playoff
-      ? 20
+      ? setting(pointsSettings, "playoffScoreRange10", 20)
       : setting(pointsSettings, "scoreRange10", 10);
-
   } else if (scoreDifference <= 15) {
     scorePoints = playoff
-      ? 10
+      ? setting(pointsSettings, "playoffScoreRange15", 10)
       : setting(pointsSettings, "scoreRange15", 5);
-
   } else {
     scorePoints = playoff
-      ? 0
+      ? setting(pointsSettings, "playoffScoreOutside", 0)
       : setting(pointsSettings, "scoreOutside", 0);
   }
 
-  // ------------------------------------------
   // PERFECT PREDICTION BONUS
-  // ------------------------------------------
+  const bonusPoints =
+    winnerCorrect && momCorrect && exactScore
+      ? playoff
+        ? setting(pointsSettings, "playoffPerfectPredictionBonus", 250)
+        : setting(pointsSettings, "perfectPredictionBonus", 250)
+      : 0;
 
- const bonusPoints =
-  winnerCorrect && momCorrect && exactScore
-    ? (playoff ? 250 : setting(pointsSettings, "perfectPredictionBonus", 250))
-    : 0;
-
-  // ------------------------------------------
-  // MANUAL SCORING OVERRIDES
-  // ------------------------------------------
-
-  const manualOverrides =
-    existingScore &&
-    existingScore.manualOverrides &&
-    typeof existingScore.manualOverrides === "object"
-      ? existingScore.manualOverrides
-      : {};
-
-  if (
-    manualOverrides.winner !== null &&
-    manualOverrides.winner !== undefined &&
-    Number.isFinite(Number(manualOverrides.winner))
-  ) {
-    winnerPoints = Number(manualOverrides.winner);
-  }
-
-  if (
-    manualOverrides.mom !== null &&
-    manualOverrides.mom !== undefined &&
-    Number.isFinite(Number(manualOverrides.mom))
-  ) {
-    momPoints = Number(manualOverrides.mom);
-  }
-
-  if (
-    manualOverrides.score !== null &&
-    manualOverrides.score !== undefined &&
-    Number.isFinite(Number(manualOverrides.score))
-  ) {
-    scorePoints = Number(manualOverrides.score);
-  }
-
-  let finalBonusPoints = bonusPoints;
-
-  if (
-    manualOverrides.bonus !== null &&
-    manualOverrides.bonus !== undefined &&
-    Number.isFinite(Number(manualOverrides.bonus))
-  ) {
-    finalBonusPoints = Number(manualOverrides.bonus);
-  }
-
-  // ------------------------------------------
-  // IMPACT PLAYER POINTS - PLAYOFFS ONLY
-  // ------------------------------------------
-
+  // IMPACT PLAYER POINTS — PLAYOFFS ONLY
   let impactPlayerPoints = 0;
   let impactPlayerCorrect = false;
   let impactPlayerRunsPoints = 0;
@@ -292,42 +232,50 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
     impactPlayerCorrect = !!correctImpactPlayer;
 
     if (impactPlayerCorrect) {
-  // Correct Impact Player prediction.
-  impactPlayerPoints = 25;
+      impactPlayerPoints = setting(
+        pointsSettings,
+        "playoffImpactPlayerCorrect",
+        25
+      );
 
-  // 50 or more runs.
-  if (Number(correctImpactPlayer.runs) >= 50) {
-    impactPlayerRunsPoints = 30;
+      if (Number(correctImpactPlayer.runs) >= 50) {
+        impactPlayerRunsPoints = setting(
+          pointsSettings,
+          "playoffImpactPlayerRuns",
+          30
+        );
+      }
+
+      if (Number(correctImpactPlayer.wickets) >= 3) {
+        impactPlayerWicketsPoints = setting(
+          pointsSettings,
+          "playoffImpactPlayerWickets",
+          30
+        );
+      }
+
+      if (predictedImpactPlayer === actualMom) {
+        impactPlayerMomPoints = setting(
+          pointsSettings,
+          "playoffImpactPlayerMom",
+          50
+        );
+      }
+    }
   }
 
-  // 3 or more wickets.
-  if (Number(correctImpactPlayer.wickets) >= 3) {
-    impactPlayerWicketsPoints = 30;
-  }
-
-  // Correct Impact Player must also be the actual MOM.
-  if (predictedImpactPlayer === actualMom) {
-    impactPlayerMomPoints = 50;
-   }
- }
-}
-
-  // ------------------------------------------
   // POWERPLAY MULTIPLIER
-  // ------------------------------------------
-
   const powerplay = prediction.powerplay === true;
 
   const multiplier = powerplay
     ? setting(pointsSettings, "powerplayMultiplier", 2)
     : 1;
 
-  const totalPoints =
-  (
+  const totalPoints = (
     winnerPoints +
     momPoints +
     scorePoints +
-    finalBonusPoints +
+    bonusPoints +
     impactPlayerPoints +
     impactPlayerRunsPoints +
     impactPlayerWicketsPoints +
@@ -338,7 +286,7 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
     winnerPoints,
     momPoints,
     scorePoints,
-    bonusPoints: finalBonusPoints,
+    bonusPoints,
 
     impactPlayerPoints,
     impactPlayerCorrect,
@@ -354,11 +302,10 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
     momCorrect,
     exactScore,
 
-    manualOverrides,
-
     updatedAt: require("firebase-admin").firestore.FieldValue.serverTimestamp()
   };
 }
+
 
 async function recalculateFixtureScores(db, fixtureId, fixture) {
   if (
@@ -435,24 +382,21 @@ if (isPlayoffMatch(fixture)) {
       const scoreId = `${fixtureId}_${playerId}`;
       const scoreRef = scoresCollection.doc(scoreId);
 
-      const existingScoreDoc = await scoreRef.get();
-
-      const existingScore = existingScoreDoc.exists
-        ? existingScoreDoc.data()
-        : {};
-
+   
       const calculated = calculatePlayerScore(
         prediction,
         fixture,
-        pointsSettings,
-        existingScore
+        pointsSettings
       );
 
       batch.set(scoreRef, {
         playerId,
         matchId: fixtureId,
-        ...calculated
+        ...calculated,
+        manualOverrides:
+          admin.firestore.FieldValue.delete()
       }, { merge: true });
+
     }
 
     await batch.commit();
