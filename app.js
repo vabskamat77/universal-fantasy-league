@@ -1021,6 +1021,38 @@ async function loadDashboard() {
       momSelect.appendChild(optgroup);
     });
 
+    // Populate Impact Player dropdown
+const impactSelect = document.querySelector("#prediction-impact-player");
+
+impactSelect.innerHTML =
+  '<option value="">Select Impact Player</option>';
+
+[
+  { team: fixture.team1, players: squads.team1 || [] },
+  { team: fixture.team2, players: squads.team2 || [] }
+].forEach(group => {
+  const optgroup = document.createElement("optgroup");
+  optgroup.label = group.team;
+
+  group.players.forEach(player => {
+    const option = document.createElement("option");
+    option.value = player;
+    option.textContent = player;
+    optgroup.appendChild(option);
+  });
+
+  impactSelect.appendChild(optgroup);
+});
+
+  // Show Impact Player prediction only for playoff matches (71–74)
+const isPlayoffMatch =
+  Number(fixture.matchNumber) >= 71 &&
+  Number(fixture.matchNumber) <= 74;
+
+document
+  .querySelector("#impact-player-section")
+  .classList.toggle("hidden", !isPlayoffMatch);
+    
     // Disable all prediction controls first.
     document.querySelectorAll(
       "#prediction-form button, #prediction-form input, #prediction-form select"
@@ -1028,11 +1060,16 @@ async function loadDashboard() {
       control.disabled = true;
     });
 
-    // Enable winner, Man of the Match predictions, Score and powerplay
-       await loadWinnerPrediction(fixture);
-       await loadMomPrediction(fixture);
-       await loadScorePrediction(fixture);
-       await loadPowerplayPrediction(fixture);
+    // Enable winner, Man of the Match predictions, Impact player, Score and powerplay
+await loadWinnerPrediction(fixture);
+await loadMomPrediction(fixture);
+
+if (isPlayoffMatch) {
+  await loadImpactPlayerPrediction(fixture);
+}
+
+await loadScorePrediction(fixture);
+await loadPowerplayPrediction(fixture);
     
 
     matchMessage.textContent =
