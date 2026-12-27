@@ -71,12 +71,12 @@ if (button.dataset.tab === "standings") {
   });
 });
 
-
 // --------------------------------------------------
 // POINTS MANAGEMENT
 // --------------------------------------------------
 
 const pointsFields = {
+  // League scoring
   winnerCorrect: "#winner-correct",
   winnerIncorrect: "#winner-incorrect",
   winnerNoPrediction: "#winner-no-prediction",
@@ -92,10 +92,35 @@ const pointsFields = {
   scoreOutside: "#score-outside",
   scoreNoPrediction: "#score-no-prediction",
 
-  powerplayLimit: "#powerplay-limit",
-  powerplayMultiplier: "#powerplay-multiplier",
+  perfectPredictionBonus: "#perfect-prediction-bonus",
 
-  perfectPredictionBonus: "#perfect-prediction-bonus"
+  // Playoff scoring
+  playoffWinnerCorrect: "#playoff-winner-correct",
+  playoffWinnerIncorrect: "#playoff-winner-incorrect",
+  playoffWinnerNoPrediction: "#playoff-winner-no-prediction",
+
+  playoffMomCorrect: "#playoff-mom-correct",
+  playoffMomIncorrect: "#playoff-mom-incorrect",
+  playoffMomNoPrediction: "#playoff-mom-no-prediction",
+
+  playoffScoreExact: "#playoff-score-exact",
+  playoffScoreRange5: "#playoff-score-range-5",
+  playoffScoreRange10: "#playoff-score-range-10",
+  playoffScoreRange15: "#playoff-score-range-15",
+  playoffScoreOutside: "#playoff-score-outside",
+  playoffScoreNoPrediction: "#playoff-score-no-prediction",
+
+  playoffPerfectPredictionBonus: "#playoff-perfect-prediction-bonus",
+
+  // Impact Player
+  playoffImpactPlayerCorrect: "#playoff-impact-player-correct",
+  playoffImpactPlayerRuns: "#playoff-impact-player-runs",
+  playoffImpactPlayerWickets: "#playoff-impact-player-wickets",
+  playoffImpactPlayerMom: "#playoff-impact-player-mom",
+
+  // Shared Powerplay settings
+  powerplayLimit: "#powerplay-limit",
+  powerplayMultiplier: "#powerplay-multiplier"
 };
 
 async function loadPointsSettings() {
