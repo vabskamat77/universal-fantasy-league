@@ -33,6 +33,9 @@ let winnerLocked = true;
 let momLocked = true;
 let powerplayLocked = true;
 
+let adminWinnerMomPPLocked = false;
+let adminScoreLocked = false;
+
 function updateSavedPrediction(displayId, buttonId, value, isSaved) {
   const display = document.querySelector(`#${displayId}`);
   const button = document.querySelector(`#${buttonId}`);
@@ -191,10 +194,6 @@ async function loadWinnerPrediction(fixture) {
 
   const startTimestamp = Number(fixture.startTimestamp);
 
-  winnerLocked =
-  !Number.isFinite(startTimestamp) ||
-  Date.now() >= startTimestamp;
-
   winnerSelect.disabled = true;
   saveButton.disabled = true;
 
@@ -214,7 +213,14 @@ async function loadWinnerPrediction(fixture) {
     );
 
     const result = await response.json();
+adminWinnerMomPPLocked = result.lockWinnerMomPP === true;
+adminScoreLocked = result.lockScore === true;
+  winnerLocked =
+  adminWinnerMomPPLocked ||
+  !Number.isFinite(startTimestamp) ||
+  Date.now() >= startTimestamp;
 
+    
     if (!response.ok) {
       throw new Error(result.error || "Unable to load your prediction.");
     }
@@ -230,6 +236,7 @@ async function loadWinnerPrediction(fixture) {
     if (winnerLocked) {
       winnerSelect.disabled = true;
       saveButton.disabled = true;
+      saveButton.textContent = "Locked";
 
       predictionMessage.textContent =
         "Winner prediction is locked because the match has started or is no longer scheduled.";
@@ -314,14 +321,16 @@ updateSavedPrediction(
     predictionMessage.textContent = error.message;
 
   } finally {
-    saveButton.textContent =
-  document.querySelector("#saved-winner").textContent
-    ? "Change/Update"
-    : "Submit";
-    if (!winnerLocked) {
-      saveButton.disabled = false;
-    }
+  saveButton.textContent = winnerLocked
+    ? "Locked"
+    : (document.querySelector("#saved-winner").textContent
+        ? "Change/Update"
+        : "Submit");
+
+  if (!winnerLocked) {
+    saveButton.disabled = false;
   }
+}
 }
 
 document.querySelector("#save-winner").addEventListener(
@@ -341,10 +350,6 @@ async function loadMomPrediction(fixture) {
 
   const startTimestamp = Number(fixture.startTimestamp);
 
-  momLocked =
-    !Number.isFinite(startTimestamp) ||
-    Date.now() >= startTimestamp;
-
   momSelect.disabled = true;
   saveButton.disabled = true;
 
@@ -362,6 +367,13 @@ async function loadMomPrediction(fixture) {
     );
 
     const result = await response.json();
+    adminWinnerMomPPLocked = result.lockWinnerMomPP === true;
+    adminScoreLocked = result.lockScore === true;
+
+  momLocked =
+  adminWinnerMomPPLocked ||
+  !Number.isFinite(startTimestamp) ||
+  Date.now() >= startTimestamp;
 
     if (!response.ok) {
       throw new Error(result.error || "Unable to load Man of the Match prediction.");
@@ -375,10 +387,11 @@ async function loadMomPrediction(fixture) {
   !!result.mom
 );
 
-    if (momLocked) {
-      momSelect.disabled = true;
-      saveButton.disabled = true;
-    } else {
+   if (momLocked) {
+  momSelect.disabled = true;
+  saveButton.disabled = true;
+  saveButton.textContent = "Locked";
+} else {
       momSelect.disabled = false;
       saveButton.disabled = false;
     }
@@ -449,16 +462,17 @@ updateSavedPrediction(
     console.error("Man of the Match saving error:", error);
     predictionMessage.textContent = error.message;
 
-  } finally {
-    saveButton.textContent =
-  document.querySelector("#saved-mom").textContent
-    ? "Change/Update"
-    : "Submit";
+ } finally {
+  saveButton.textContent = momLocked
+    ? "Locked"
+    : (document.querySelector("#saved-mom").textContent
+        ? "Change/Update"
+        : "Submit");
 
-    if (!momLocked) {
-      saveButton.disabled = false;
-    }
+  if (!momLocked) {
+    saveButton.disabled = false;
   }
+}
 }
 
 document.querySelector("#save-mom").addEventListener(
@@ -492,6 +506,8 @@ async function loadScorePrediction(fixture) {
     );
 
     const result = await response.json();
+    adminWinnerMomPPLocked = result.lockWinnerMomPP === true;
+    adminScoreLocked = result.lockScore === true;
 
     if (!response.ok) {
       throw new Error(result.error || "Unable to load score prediction.");
@@ -508,9 +524,15 @@ async function loadScorePrediction(fixture) {
   result.score !== null && result.score !== undefined
 );
 
-    // Score prediction remains editable even after match start.
-    scoreInput.disabled = false;
-    saveButton.disabled = false;
+if (adminScoreLocked) {
+  scoreInput.disabled = true;
+  saveButton.disabled = true;
+  saveButton.textContent = "Locked";
+} else {
+  // Score prediction remains editable even after match start.
+  scoreInput.disabled = false;
+  saveButton.disabled = false;
+}
 
   } catch (error) {
     console.error("Score prediction loading error:", error);
@@ -525,6 +547,11 @@ async function saveScorePrediction() {
   const predictionMessage = document.querySelector("#prediction-message");
 
   const score = scoreInput.value.trim();
+    if (adminScoreLocked) {
+    predictionMessage.textContent =
+      "1st Innings Score prediction is locked by the administrator.";
+    return;
+  }
 
   if (!/^\d{1,3}$/.test(score)) {
     predictionMessage.textContent =
@@ -572,12 +599,14 @@ updateSavedPrediction(
     predictionMessage.textContent = error.message;
 
   } finally {
-    saveButton.textContent =
-  document.querySelector("#saved-score").textContent
-    ? "Change/Update"
-    : "Submit";
-    saveButton.disabled = false;
-  }
+  saveButton.textContent = adminScoreLocked
+    ? "Locked"
+    : (document.querySelector("#saved-score").textContent
+        ? "Change/Update"
+        : "Submit");
+
+  saveButton.disabled = adminScoreLocked;
+}
 }
 
 document.querySelector("#save-score").addEventListener(
@@ -596,10 +625,6 @@ async function loadPowerplayPrediction(fixture) {
 
   const startTimestamp = Number(fixture.startTimestamp);
 
-  powerplayLocked =
-    !Number.isFinite(startTimestamp) ||
-    Date.now() >= startTimestamp;
-
   powerplayInput.disabled = true;
   saveButton.disabled = true;
 
@@ -617,6 +642,12 @@ async function loadPowerplayPrediction(fixture) {
     );
 
     const result = await response.json();
+    adminWinnerMomPPLocked = result.lockWinnerMomPP === true;
+    adminScoreLocked = result.lockScore === true;
+    powerplayLocked =
+  adminWinnerMomPPLocked ||
+  !Number.isFinite(startTimestamp) ||
+  Date.now() >= startTimestamp;
 
     if (!response.ok) {
       throw new Error(result.error || "Unable to load Powerplay prediction.");
@@ -630,10 +661,12 @@ async function loadPowerplayPrediction(fixture) {
   result.powerplay !== null && result.powerplay !== undefined
 );
 
-    if (!powerplayLocked) {
-      powerplayInput.disabled = false;
-      saveButton.disabled = false;
-    }
+   if (!powerplayLocked) {
+  powerplayInput.disabled = false;
+  saveButton.disabled = false;
+} else {
+  saveButton.textContent = "Locked";
+}
 
   } catch (error) {
     console.error("Powerplay prediction loading error:", error);
@@ -694,16 +727,17 @@ updateSavedPrediction(
     console.error("Powerplay prediction saving error:", error);
     predictionMessage.textContent = error.message;
 
-  } finally {
-    saveButton.textContent =
-  document.querySelector("#saved-powerplay").textContent
-    ? "Change/Update"
-    : "Submit";
+ } finally {
+  saveButton.textContent = powerplayLocked
+    ? "Locked"
+    : (document.querySelector("#saved-powerplay").textContent
+        ? "Change/Update"
+        : "Submit");
 
-    if (!powerplayLocked) {
-      saveButton.disabled = false;
-    }
+  if (!powerplayLocked) {
+    saveButton.disabled = false;
   }
+}
 }
 
 document.querySelector("#save-powerplay").addEventListener(
