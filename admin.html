@@ -488,7 +488,24 @@
   <p id="player-scoring-message" class="message"></p>
 
 </section>
-    
+
+<!-- STANDINGS -->
+<section id="tab-standings" class="admin-tab-panel hidden">
+  <h2>League Standings</h2>
+  <p class="muted">View player rankings and performance up to a selected fixture.</p>
+
+  <div class="form-group">
+    <label for="standings-fixture-select">Standings as of fixture</label>
+    <select id="standings-fixture-select">
+      <option value="">Latest completed fixture</option>
+    </select>
+  </div>
+
+  <div id="standings-content">
+    <p class="muted">Loading standings...</p>
+  </div>
+</section>
+ 
   </section>
 
   <footer>© Universal Fantasy League</footer>
