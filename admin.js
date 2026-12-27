@@ -465,57 +465,55 @@ async function loadPlayers() {
   }
 }
 
+
 // --------------------------------------------------
-// SCORING - LOAD PLAYERS
+// PREDICTIONS - PLAYER AND MATCH SELECTION
 // --------------------------------------------------
+
+let scoringData = null;
+let selectedScoringFixture = null;
+let predictionEditing = false;
 
 async function loadScoringPlayers() {
   const select = $("#scoring-player-select");
+  const fixtureSelect = $("#scoring-fixture-select");
+  const list = $("#scoring-fixtures-list");
   const message = $("#player-scoring-message");
 
   select.innerHTML = '<option value="">Loading players...</option>';
+  fixtureSelect.innerHTML = '<option value="">Select match</option>';
+  fixtureSelect.disabled = true;
+
+  list.innerHTML =
+    '<p class="muted">Select a player and match to view predictions.</p>';
+
+  $("#prediction-edit-actions").classList.add("hidden");
   message.textContent = "";
+  scoringData = null;
+  selectedScoringFixture = null;
+  predictionEditing = false;
 
   try {
     const { players } = await api("/api/admin/players");
 
     select.innerHTML = '<option value="">Select player</option>';
 
-    const sortedPlayers = [...players].sort((a, b) =>
-      a.name.localeCompare(b.name)
-    );
-
-    sortedPlayers.forEach(player => {
-      const option = document.createElement("option");
-
-      option.value = player.id;
-      option.textContent = player.active
-        ? player.name
-        : `${player.name} (Inactive)`;
-
-      select.append(option);
-    });
-
-    if (!sortedPlayers.length) {
-      select.innerHTML = '<option value="">No players found</option>';
-    }
-
-    $("#scoring-fixture-controls").classList.add("hidden");
-    $("#scoring-fixtures-list").innerHTML =
-      '<p class="muted">Select a player to view scoring details.</p>';
+    [...players]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .forEach(player => {
+        const option = document.createElement("option");
+        option.value = player.id;
+        option.textContent = player.active
+          ? player.name
+          : `${player.name} (Inactive)`;
+        select.append(option);
+      });
 
   } catch (error) {
     select.innerHTML = '<option value="">Unable to load players</option>';
     message.textContent = error.message;
   }
 }
-
-// --------------------------------------------------
-// SCORING - LOAD PLAYER FIXTURE DATA
-// --------------------------------------------------
-
-let scoringData = null;
-let scoringVisibleFixtures = [];
 
 function getCompletedScoringFixtures() {
   if (!scoringData) return [];
@@ -534,32 +532,72 @@ function getCompletedScoringFixtures() {
     );
 }
 
-function updateScoringFixtureSelection() {
-  const selectedFixtureId = $("#scoring-fixture-select").value;
-  const completed = getCompletedScoringFixtures();
+async function loadPlayerScoringData(playerId) {
+  const fixtureSelect = $("#scoring-fixture-select");
+  const list = $("#scoring-fixtures-list");
+  const message = $("#player-scoring-message");
 
-  if (!selectedFixtureId) {
-    scoringVisibleFixtures = completed.slice(-5).reverse();
-  } else {
-    const selectedIndex = completed.findIndex(
-      fixture => fixture.id === selectedFixtureId
-    );
+  scoringData = null;
+  selectedScoringFixture = null;
+  predictionEditing = false;
 
-    scoringVisibleFixtures = selectedIndex === -1
-      ? []
-      : completed
-          .slice(Math.max(0, selectedIndex - 4), selectedIndex + 1)
-          .reverse();
+  fixtureSelect.innerHTML = '<option value="">Loading matches...</option>';
+  fixtureSelect.disabled = true;
+
+  $("#prediction-edit-actions").classList.add("hidden");
+
+  list.innerHTML =
+    '<p class="muted">Loading completed matches...</p>';
+
+  message.textContent = "";
+  message.className = "message";
+
+  if (!playerId) {
+    fixtureSelect.innerHTML = '<option value="">Select match</option>';
+    list.innerHTML =
+      '<p class="muted">Select a player and match to view predictions.</p>';
+    return;
   }
 
-  renderScoringFixtures();
+  try {
+    scoringData = await api("/api/admin/scoring");
+
+    const completed = getCompletedScoringFixtures();
+
+    fixtureSelect.innerHTML = '<option value="">Select match</option>';
+
+    completed.slice().reverse().forEach(fixture => {
+      const option = document.createElement("option");
+      option.value = fixture.id;
+      option.textContent =
+        `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
+
+      fixtureSelect.append(option);
+    });
+
+    fixtureSelect.disabled = false;
+
+    if (!completed.length) {
+      list.innerHTML =
+        '<p class="muted">No completed matches with complete results found.</p>';
+    } else {
+      list.innerHTML =
+        '<p class="muted">Select a match to view this player’s predictions.</p>';
+    }
+
+  } catch (error) {
+    scoringData = null;
+    fixtureSelect.innerHTML = '<option value="">Unable to load matches</option>';
+    list.textContent = error.message;
+    message.textContent = error.message;
+  }
 }
 
 // --------------------------------------------------
-// SCORING - RENDER FIXTURE CARDS
+// PREDICTIONS - DISPLAY SELECTED MATCH
 // --------------------------------------------------
 
-function createScoringField(labelText, type, value, attribute) {
+function createPredictionField(labelText, type, value, attribute) {
   const wrapper = document.createElement("div");
   wrapper.style.marginBottom = "12px";
 
@@ -568,18 +606,20 @@ function createScoringField(labelText, type, value, attribute) {
 
   const input = document.createElement("input");
   input.type = type;
-  input.dataset.scoringField = attribute;
+  input.dataset.predictionField = attribute;
   input.value = value ?? "";
+  input.disabled = true;
 
   if (type === "number") {
-    input.step = "any";
+    input.step = "1";
+    input.min = "0";
   }
 
   wrapper.append(label, input);
   return wrapper;
 }
 
-function createScoringSelect(labelText, options, selected, attribute) {
+function createPredictionSelect(labelText, options, selected, attribute) {
   const wrapper = document.createElement("div");
   wrapper.style.marginBottom = "12px";
 
@@ -587,7 +627,8 @@ function createScoringSelect(labelText, options, selected, attribute) {
   label.textContent = labelText;
 
   const select = document.createElement("select");
-  select.dataset.scoringField = attribute;
+  select.dataset.predictionField = attribute;
+  select.disabled = true;
 
   const placeholder = document.createElement("option");
   placeholder.value = "";
@@ -607,374 +648,255 @@ function createScoringSelect(labelText, options, selected, attribute) {
   return wrapper;
 }
 
-function renderScoringFixtures() {
+function getSelectedPlayerPrediction(fixtureId, playerId) {
+  return scoringData.predictions.find(item =>
+    item.matchId === fixtureId &&
+    item.playerId === playerId
+  ) || {};
+}
+
+function getSelectedPlayerScore(fixtureId, playerId) {
+  return scoringData.scores.find(item =>
+    item.matchId === fixtureId &&
+    item.playerId === playerId
+  ) || {};
+}
+
+function renderSelectedPrediction() {
   const list = $("#scoring-fixtures-list");
   const playerId = $("#scoring-player-select").value;
+  const fixtureId = $("#scoring-fixture-select").value;
 
   list.innerHTML = "";
+  $("#prediction-edit-actions").classList.add("hidden");
 
-  if (!scoringVisibleFixtures.length) {
+  predictionEditing = false;
+  selectedScoringFixture = null;
+
+  if (!playerId || !fixtureId || !scoringData) {
     list.innerHTML =
-      '<p class="muted">No completed fixtures with complete results found.</p>';
+      '<p class="muted">Select a player and match to view predictions.</p>';
     return;
   }
 
-  scoringVisibleFixtures.forEach(fixture => {
-    const prediction = scoringData.predictions.find(item =>
-      item.matchId === fixture.id &&
-      item.playerId === playerId
-    ) || {};
+  const fixture = scoringData.fixtures.find(item =>
+    item.id === fixtureId
+  );
 
-    const score = scoringData.scores.find(item =>
-      item.matchId === fixture.id &&
-      item.playerId === playerId
-    ) || {};
+  if (!fixture) {
+    list.textContent = "Selected match could not be found.";
+    return;
+  }
 
-    const overrides = score.manualOverrides || {};
+  selectedScoringFixture = fixture;
 
-    const card = document.createElement("div");
-    card.className = "admin-form scoring-fixture-card";
-    card.dataset.matchId = fixture.id;
-    card.style.marginTop = "20px";
+  const prediction = getSelectedPlayerPrediction(fixtureId, playerId);
+  const score = getSelectedPlayerScore(fixtureId, playerId);
 
-    const heading = document.createElement("h3");
-    heading.textContent =
-      `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
+  const isPlayoffMatch =
+    Number(fixture.matchNumber) >= 71 &&
+    Number(fixture.matchNumber) <= 74;
 
-    const result = document.createElement("p");
-    result.className = "muted";
-   const isPlayoffMatch =
-  Number(fixture.matchNumber) >= 71 &&
-  Number(fixture.matchNumber) <= 74;
+  const card = document.createElement("div");
+  card.className = "admin-form scoring-fixture-card";
+  card.style.marginTop = "20px";
 
-const actualImpactPlayers = isPlayoffMatch
-  ? ` · Impact Players: ${
-      fixture.impactPlayer1?.player || "—"
-    } (${fixture.impactPlayer1?.runs ?? "—"} runs, ${
-      fixture.impactPlayer1?.wickets ?? "—"
-    } wickets); ${
-      fixture.impactPlayer2?.player || "—"
-    } (${fixture.impactPlayer2?.runs ?? "—"} runs, ${
-      fixture.impactPlayer2?.wickets ?? "—"
-    } wickets)`
-  : "";
+  const heading = document.createElement("h3");
+  heading.textContent =
+    `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
 
-result.textContent =
-  `Winner: ${fixture.winningTeam || "—"} · MOM: ${fixture.manOfTheMatch || "—"} · 1st Innings: ${fixture.innings1?.runs ?? "—"}${actualImpactPlayers}`;
+  const result = document.createElement("p");
+  result.className = "muted";
 
-    const predictionHeading = document.createElement("h4");
-    predictionHeading.textContent = "Player Predictions";
+  result.textContent =
+    `Actual Winner: ${fixture.winningTeam} · ` +
+    `Actual MOM: ${fixture.manOfTheMatch} · ` +
+    `1st Innings Score: ${fixture.innings1.runs}`;
 
-    const winner = createScoringSelect(
-      "Predicted winner",
-      [fixture.team1, fixture.team2],
-      prediction.winner,
-      "winner"
-    );
+  const predictionHeading = document.createElement("h4");
+  predictionHeading.textContent = "Player Predictions";
 
-    const mom = createScoringField(
-      "Predicted Man of the Match",
-      "text",
-      prediction.mom || "",
-      "mom"
-    );
+  const winner = createPredictionSelect(
+    "Predicted Winner",
+    [fixture.team1, fixture.team2],
+    prediction.winner,
+    "winner"
+  );
 
-    const impactPlayer = Number(fixture.matchNumber) >= 71 &&
-  Number(fixture.matchNumber) <= 74
-  ? createScoringField(
+  const mom = createPredictionField(
+    "Predicted Man of the Match",
+    "text",
+    prediction.mom || "",
+    "mom"
+  );
+
+  const predictedScore = createPredictionField(
+    "Predicted 1st Innings Score",
+    "number",
+    prediction.score,
+    "score"
+  );
+
+  const fields = [winner, mom, predictedScore];
+
+  if (isPlayoffMatch) {
+    const impactPlayer = createPredictionField(
       "Predicted Impact Player",
       "text",
       prediction.impactPlayer || "",
       "impactPlayer"
-    )
-  : null;
-    
-    const predictedScore = createScoringField(
-      "Predicted 1st innings score",
-      "number",
-      prediction.score,
-      "score"
     );
 
-    const powerplay = document.createElement("p");
-    powerplay.textContent =
-      `Powerplay: ${prediction.powerplay === true ? "Used" : "Not used"}`;
+    fields.push(impactPlayer);
+  }
 
-    const pointsHeading = document.createElement("h4");
-    pointsHeading.textContent = "Calculated Points";
+  const powerplay = document.createElement("p");
+  powerplay.textContent =
+    `Powerplay: ${prediction.powerplay === true ? "Used" : "Not used"}`;
 
-    const points = document.createElement("div");
+  const pointsHeading = document.createElement("h4");
+  pointsHeading.textContent = "Calculated Points";
+
+  const points = document.createElement("div");
 
   [
-  ["Winner", "winnerPoints"],
-  ["MOM", "momPoints"],
-  ["Score", "scorePoints"],
-  ["Impact Player Correct", "impactPlayerPoints"],
-  ["Impact Player 50+ Runs", "impactPlayerRunsPoints"],
-  ["Impact Player 3+ Wickets", "impactPlayerWicketsPoints"],
-  ["Impact Player also MOM", "impactPlayerMomPoints"],
-  ["Perfect Prediction Bonus", "bonusPoints"]
-
-    ].forEach(([label, key]) => {
-      const row = document.createElement("p");
-      row.textContent = `${label}: ${score[key] ?? 0}`;
-      points.append(row);
-    });
-
-    const multiplier = document.createElement("p");
-    multiplier.textContent =
-      `Powerplay multiplier: ${score.multiplier ?? 1}x`;
-
-    const total = document.createElement("h3");
-    total.textContent = `Total Points: ${score.totalPoints ?? 0}`;
-
-    const overrideHeading = document.createElement("h4");
-    overrideHeading.textContent = "Manual Points Overrides";
-
-    const overrideNote = document.createElement("p");
-    overrideNote.className = "muted";
-    overrideNote.textContent =
-      "Leave blank to use automatically calculated points.";
-
-    const overrideFields = document.createElement("div");
-
-    [
-      ["Winner points override", "winner"],
-      ["MOM points override", "mom"],
-      ["Score points override", "score"],
-      ["Bonus points override", "bonus"]
-    ].forEach(([label, key]) => {
-      overrideFields.append(
-        createScoringField(
-          label,
-          "number",
-          overrides[key],
-          `override-${key}`
-        )
-      );
-    });
-
-    card.append(
-      heading,
-      result,
-      predictionHeading,
-      winner,
-      mom,
-      ...(impactPlayer ? [impactPlayer] : []),
-      predictedScore,
-      powerplay,
-      pointsHeading,
-      points,
-      multiplier,
-      total,
-      overrideHeading,
-      overrideNote,
-      overrideFields
-    );
-
-    list.append(card);
+    ["Winner", "winnerPoints"],
+    ["MOM", "momPoints"],
+    ["First Innings Score", "scorePoints"],
+    ["Impact Player Correct", "impactPlayerPoints"],
+    ["Impact Player 50+ Runs", "impactPlayerRunsPoints"],
+    ["Impact Player 3+ Wickets", "impactPlayerWicketsPoints"],
+    ["Impact Player also MOM", "impactPlayerMomPoints"],
+    ["Perfect Prediction Bonus", "bonusPoints"]
+  ].forEach(([label, key]) => {
+    const row = document.createElement("p");
+    row.textContent = `${label}: ${score[key] ?? 0}`;
+    points.append(row);
   });
+
+  const multiplier = document.createElement("p");
+  multiplier.textContent =
+    `Powerplay multiplier: ${score.multiplier ?? 1}x`;
+
+  const total = document.createElement("h3");
+  total.textContent = `Total Points: ${score.totalPoints ?? 0}`;
+
+  card.append(
+    heading,
+    result,
+    predictionHeading,
+    ...fields,
+    powerplay,
+    pointsHeading,
+    points,
+    multiplier,
+    total
+  );
+
+  list.append(card);
+
+  $("#prediction-edit-actions").classList.remove("hidden");
+  $("#edit-player-predictions").disabled = false;
+  $("#calculate-player-score").disabled = true;
 }
 
-async function loadPlayerScoringData(playerId) {
-  const message = $("#player-scoring-message");
-  const controls = $("#scoring-fixture-controls");
-  const list = $("#scoring-fixtures-list");
-  const fixtureSelect = $("#scoring-fixture-select");
-
-  message.textContent = "";
-  message.className = "message";
-  list.textContent = "Loading scoring data...";
-
-  controls.classList.add("hidden");
-  scoringData = null;
-  scoringVisibleFixtures = [];
-
-  if (!playerId) {
-    list.innerHTML =
-      '<p class="muted">Select a player to view scoring details.</p>';
-    return;
-  }
-
-  try {
-    scoringData = await api("/api/admin/scoring");
-
-    const completed = getCompletedScoringFixtures();
-
-    fixtureSelect.innerHTML =
-      '<option value="">Latest 5 fixtures</option>';
-
-    completed.slice().reverse().forEach(fixture => {
-      const option = document.createElement("option");
-      option.value = fixture.id;
-      option.textContent =
-        `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
-
-      fixtureSelect.append(option);
-    });
-
-    controls.classList.remove("hidden");
-
-    fixtureSelect.value = "";
-    updateScoringFixtureSelection();
-
-  } catch (error) {
-    scoringData = null;
-    list.textContent = "Unable to load scoring data.";
-    message.textContent = error.message;
-    message.className = "message";
-  }
-}
+// --------------------------------------------------
+// PREDICTIONS - EDIT AND CALCULATE SCORE
+// --------------------------------------------------
 
 $("#scoring-player-select").addEventListener("change", event => {
   loadPlayerScoringData(event.target.value);
 });
 
 $("#scoring-fixture-select").addEventListener("change", () => {
-  updateScoringFixtureSelection();
+  renderSelectedPrediction();
 });
 
-// --------------------------------------------------
-// SCORING - SAVE CHANGED FIXTURES
-// --------------------------------------------------
+$("#edit-player-predictions").addEventListener("click", () => {
+  if (!selectedScoringFixture) return;
 
-function getScoringCardChanges(card) {
-  const matchId = card.dataset.matchId;
-  const playerId = $("#scoring-player-select").value;
+  predictionEditing = true;
 
-  const prediction = scoringData.predictions.find(item =>
-    item.matchId === matchId &&
-    item.playerId === playerId
-  ) || {};
-
-  const score = scoringData.scores.find(item =>
-    item.matchId === matchId &&
-    item.playerId === playerId
-  ) || {};
-
-  const getValue = field =>
-    card.querySelector(`[data-scoring-field="${field}"]`).value.trim();
-
-  const newPrediction = {
-  winner: getValue("winner"),
-  mom: getValue("mom"),
-  impactPlayer: getValue("impactPlayer"),
-  score: getValue("score")
-};
-  const oldPrediction = {
-  winner: prediction.winner || "",
-  mom: prediction.mom || "",
-  impactPlayer: prediction.impactPlayer || "",
-  score: prediction.score ?? ""
-};
-
-  const overrides = {};
-  const oldOverrides = score.manualOverrides || {};
-
-  ["winner", "mom", "score", "bonus"].forEach(key => {
-    const value = getValue(`override-${key}`);
-    overrides[key] = value === "" ? null : Number(value);
+  document.querySelectorAll("[data-prediction-field]").forEach(field => {
+    field.disabled = false;
   });
 
-  const predictionChanged =
-    JSON.stringify(newPrediction) !== JSON.stringify(oldPrediction);
+  $("#edit-player-predictions").disabled = true;
+  $("#calculate-player-score").disabled = false;
 
-  const overridesChanged = ["winner", "mom", "score", "bonus"].some(key => {
-    const oldValue = oldOverrides[key] == null
-      ? ""
-      : String(oldOverrides[key]);
+  $("#player-scoring-message").textContent =
+    "Edit the predictions, then click Calculate Score.";
+  $("#player-scoring-message").className = "message";
+});
 
-    const newValue = getValue(`override-${key}`);
-
-    return oldValue !== newValue;
-  });
-
-  return {
-    matchId,
-    prediction: newPrediction,
-    manualOverrides: overrides,
-    changed: predictionChanged || overridesChanged
-  };
-}
-
-$("#save-player-scoring").addEventListener("click", async () => {
+$("#calculate-player-score").addEventListener("click", async () => {
   const playerId = $("#scoring-player-select").value;
-  const button = $("#save-player-scoring");
+  const fixture = selectedScoringFixture;
+  const button = $("#calculate-player-score");
   const message = $("#player-scoring-message");
 
   message.textContent = "";
   message.className = "message";
 
-  if (!playerId) {
-    message.textContent = "Please select a player.";
+  if (!playerId || !fixture) {
+    message.textContent = "Select a player and match first.";
     return;
   }
 
-  const cards = [
-    ...$("#scoring-fixtures-list").querySelectorAll(".scoring-fixture-card")
-  ];
+  if (!predictionEditing) {
+    message.textContent = "Click Edit before changing predictions.";
+    return;
+  }
 
-  const changes = cards
-    .map(getScoringCardChanges)
-    .filter(item => item.changed);
+  const getValue = field => {
+    const input = document.querySelector(
+      `[data-prediction-field="${field}"]`
+    );
 
-  if (!changes.length) {
-    message.textContent = "No changes to save.";
+    return input ? input.value.trim() : "";
+  };
+
+  const prediction = {
+    winner: getValue("winner"),
+    mom: getValue("mom"),
+    score: getValue("score"),
+    impactPlayer: getValue("impactPlayer")
+  };
+
+  if (
+    prediction.score !== "" &&
+    (!Number.isFinite(Number(prediction.score)) ||
+      Number(prediction.score) < 0)
+  ) {
+    message.textContent = "Enter a valid first innings score.";
     return;
   }
 
   button.disabled = true;
-  message.textContent = `Saving ${changes.length} changed fixture(s)...`;
-
-  const saved = [];
-  const failed = [];
+  message.textContent = "Saving predictions and calculating score...";
 
   try {
-    for (const change of changes) {
-      try {
-        await api("/api/admin/scoring", {
-          method: "POST",
-          body: JSON.stringify({
-            playerId,
-            matchId: change.matchId,
-            prediction: change.prediction,
-            manualOverrides: change.manualOverrides
-          })
-        });
+    await api("/api/admin/scoring", {
+      method: "POST",
+      body: JSON.stringify({
+        playerId,
+        matchId: fixture.id,
+        prediction
+      })
+    });
 
-        saved.push(change.matchId);
+    scoringData = await api("/api/admin/scoring");
 
-      } catch (error) {
-        failed.push({
-          matchId: change.matchId,
-          error: error.message
-        });
-      }
-    }
+    predictionEditing = false;
+    renderSelectedPrediction();
 
-    // Reload authoritative data from the backend.
-    if (saved.length) {
-      const refreshed = await api("/api/admin/scoring");
-      scoringData = refreshed;
-      updateScoringFixtureSelection();
-    }
-
-    if (!failed.length) {
-      message.textContent =
-        `${saved.length} changed fixture(s) saved successfully.`;
-      message.className = "message success";
-
-    } else {
-      message.textContent =
-        `${saved.length} saved; ${failed.length} failed. ` +
-        failed.map(item => item.error).join(" | ");
-      message.className = "message";
-    }
+    message.textContent =
+      "Predictions saved and score calculated successfully.";
+    message.className = "message success";
 
   } catch (error) {
     message.textContent = error.message;
     message.className = "message";
-
   } finally {
     button.disabled = false;
   }
