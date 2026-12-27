@@ -507,9 +507,30 @@ module.exports = async (req, res) => {
       const startTime = String(body.startTime || "").trim();
       const status = String(body.status || "Scheduled");
 
-      if (!Number.isInteger(matchNumber) || matchNumber < 1) {
-        badRequest("Enter a valid match number.");
-      }
+      if (
+  !Number.isInteger(matchNumber) ||
+  matchNumber < 1 ||
+  matchNumber > 74
+) {
+  badRequest("Match number must be a whole number between 1 and 74.");
+}
+
+// Check whether this match number is already scheduled.
+const currentFixtureId = String(body.id || "").trim();
+
+const duplicateSnapshot = await collection
+  .where("matchNumber", "==", matchNumber)
+  .get();
+
+const duplicateFixture = duplicateSnapshot.docs.find(
+  doc => doc.id !== currentFixtureId
+);
+
+if (duplicateFixture) {
+  badRequest(
+    `Match ${matchNumber} is already scheduled. Please choose another match number.`
+  );
+}
 
       if (
         !team1 ||
