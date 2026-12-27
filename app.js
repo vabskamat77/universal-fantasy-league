@@ -26,6 +26,10 @@ const loginForm = document.querySelector("#login-form");
 const loginButton = document.querySelector("#login-button");
 const loginMessage = document.querySelector("#login-message");
 const playerSelect = document.querySelector("#player-name");
+// PAST RESULTS ELEMENTS
+const resultsMatchSelect = document.querySelector("#results-match-select");
+const resultsPlayerSelect = document.querySelector("#results-player-select");
+const pastResultsContent = document.querySelector("#past-results-content");
 
 let dashboardLoaded = false;
 let currentFixture = null;
@@ -908,6 +912,247 @@ document.querySelector("#save-powerplay").addEventListener(
   savePowerplayPrediction
 );
 
+
+ // ------------------------------
+ // PAST RESULTS
+ // ------------------------------
+
+async function loadPastResultsOptions() {
+  resultsMatchSelect.disabled = true;
+  resultsPlayerSelect.disabled = true;
+
+  pastResultsContent.textContent = "Loading completed matches and players...";
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-past-results`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load past results.");
+    }
+
+    resultsMatchSelect.innerHTML =
+      '<option value="">Select completed match</option>';
+
+    result.fixtures.forEach(fixture => {
+      const option = document.createElement("option");
+      option.value = fixture.id;
+      option.textContent =
+        `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
+      resultsMatchSelect.appendChild(option);
+    });
+
+    resultsPlayerSelect.innerHTML =
+      '<option value="">Select player</option>';
+
+    result.players.forEach(player => {
+      const option = document.createElement("option");
+      option.value = player.id;
+      option.textContent = player.name;
+      resultsPlayerSelect.appendChild(option);
+    });
+
+    resultsMatchSelect.disabled = result.fixtures.length === 0;
+    resultsPlayerSelect.disabled = result.players.length === 0;
+
+    pastResultsContent.textContent =
+      result.fixtures.length === 0
+        ? "No completed matches are available yet."
+        : "Select a completed match and a player to view their predictions and points.";
+
+  } catch (error) {
+    console.error("Past Results options loading error:", error);
+    pastResultsContent.textContent = error.message;
+  }
+}
+
+
+async function loadSelectedPastResult() {
+  const fixtureId = resultsMatchSelect.value;
+  const playerId = resultsPlayerSelect.value;
+
+  if (!fixtureId || !playerId) {
+    pastResultsContent.textContent =
+      "Select a completed match and a player to view their predictions and points.";
+    return;
+  }
+
+  pastResultsContent.textContent = "Loading past results...";
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-past-results?fixtureId=${encodeURIComponent(fixtureId)}&playerId=${encodeURIComponent(playerId)}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load past results.");
+    }
+
+    const { fixture, player, prediction, score } = result;
+
+    pastResultsContent.innerHTML = "";
+
+    function addResultRow(label, value, points = null) {
+      const row = document.createElement("div");
+      row.className = "past-result-row";
+
+      const heading = document.createElement("strong");
+      heading.textContent = label;
+
+      const detail = document.createElement("span");
+      detail.textContent = value;
+
+      row.appendChild(heading);
+      row.appendChild(detail);
+
+      if (points !== null) {
+        const pointsText = document.createElement("span");
+        pointsText.textContent = `${points} points`;
+        row.appendChild(pointsText);
+      }
+
+      pastResultsContent.appendChild(row);
+    }
+
+    const heading = document.createElement("h3");
+    heading.textContent =
+      `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
+    pastResultsContent.appendChild(heading);
+
+    const playerHeading = document.createElement("p");
+    playerHeading.textContent = `Predictions by ${player.name}`;
+    pastResultsContent.appendChild(playerHeading);
+
+    addResultRow(
+      "Match Winner",
+      prediction.winner || "No prediction",
+      score.winnerPoints
+    );
+
+    addResultRow(
+      "Actual Winner",
+      fixture.winningTeam || "Not available"
+    );
+
+    addResultRow(
+      "Man of the Match",
+      prediction.mom || "No prediction",
+      score.momPoints
+    );
+
+    addResultRow(
+      "Actual Man of the Match",
+      fixture.manOfTheMatch || "Not available"
+    );
+
+    addResultRow(
+      "1st Innings Score Prediction",
+      prediction.score ?? "No prediction",
+      score.scorePoints
+    );
+
+    addResultRow(
+      "Actual 1st Innings Score",
+      fixture.innings1?.runs ?? "Not available"
+    );
+
+    addResultRow(
+      "Powerplay",
+      prediction.powerplay ? "Yes" : "No"
+    );
+
+    addResultRow(
+  "Powerplay Multiplier",
+  `${score.multiplier}x`
+);
+
+    if (Number(fixture.matchNumber) >= 71 &&
+        Number(fixture.matchNumber) <= 74) {
+
+      addResultRow(
+        "Impact Player Prediction",
+        prediction.impactPlayer || "No prediction",
+        score.impactPlayerPoints
+      );
+
+      addResultRow(
+        "Impact Player 50+ Runs Bonus",
+        "",
+        score.impactPlayerRunsPoints
+      );
+
+      addResultRow(
+        "Impact Player 3+ Wickets Bonus",
+        "",
+        score.impactPlayerWicketsPoints
+      );
+
+      addResultRow(
+        "Impact Player also Man of the Match Bonus",
+        "",
+        score.impactPlayerMomPoints
+      );
+
+      addResultRow(
+        "Team 1 Actual Impact Player",
+        fixture.impactPlayer1?.player || "Not available"
+      );
+
+      addResultRow(
+        "Team 2 Actual Impact Player",
+        fixture.impactPlayer2?.player || "Not available"
+      );
+    }
+
+    addResultRow(
+      "Perfect Prediction Bonus",
+      "",
+      score.bonusPoints
+    );
+
+    addResultRow(
+      "Total Points",
+      `${score.totalPoints} points`
+    );
+
+  } catch (error) {
+    console.error("Past Results loading error:", error);
+    pastResultsContent.textContent = error.message;
+  }
+}
+
+resultsMatchSelect.addEventListener(
+  "change",
+  loadSelectedPastResult
+);
+
+resultsPlayerSelect.addEventListener(
+  "change",
+  loadSelectedPastResult
+);
+
+
 // ------------------------------
 // LOAD PLAYER DASHBOARD
 // ------------------------------
@@ -948,6 +1193,8 @@ async function loadDashboard() {
 
     sessionStorage.setItem("uflPlayerName", playerName);
     showDashboard(playerName);
+    
+    await loadPastResultsOptions();
 
     const fixture = result.nextFixture;
 
