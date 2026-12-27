@@ -1998,6 +1998,28 @@ $("#fixture-form").addEventListener("submit", async event => {
     const startTime = $("#match-start-time").value;
     const venue = $("#match-venue").value;
 
+    const matchNumber = Number($("#match-number").value);
+const currentFixtureId = $("#fixture-id").value;
+
+if (
+  !Number.isInteger(matchNumber) ||
+  matchNumber < 1 ||
+  matchNumber > 74
+) {
+  throw new Error("Match number must be a whole number between 1 and 74.");
+}
+
+const duplicateFixture = fixtures.find(fixture =>
+  Number(fixture.matchNumber) === matchNumber &&
+  fixture.id !== currentFixtureId
+);
+
+if (duplicateFixture) {
+  throw new Error(
+    `Match ${matchNumber} is already scheduled. Please choose another match number.`
+  );
+}
+
     if (!team1 || !team2 || team1 === team2) {
       throw new Error("Select two different teams.");
     }
@@ -2007,7 +2029,7 @@ $("#fixture-form").addEventListener("submit", async event => {
     }
 
     const fixture = {
-      matchNumber: Number($("#match-number").value),
+      matchNumber,
       team1,
       team2,
       date,
