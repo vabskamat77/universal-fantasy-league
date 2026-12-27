@@ -1,4 +1,3 @@
-
 const { getAdmin } = require("../_lib/firebaseAdmin");
 
 async function requireAdmin(req, admin) {
@@ -8,15 +7,13 @@ async function requireAdmin(req, admin) {
     : "";
 
   if (!token) {
-    const error = new Error("UNAUTHORIZED");
-    throw error;
+    throw new Error("UNAUTHORIZED");
   }
 
   const decoded = await admin.auth().verifyIdToken(token);
 
   if (decoded.admin !== true && decoded.role !== "admin") {
-    const error = new Error("FORBIDDEN");
-    throw error;
+    throw new Error("FORBIDDEN");
   }
 
   return decoded;
@@ -48,6 +45,7 @@ module.exports = async function handler(req, res) {
     await requireAdmin(req, admin);
 
     const db = admin.firestore();
+    const FieldValue = admin.firestore.FieldValue;
 
     const body = req.body || {};
     const id = String(body.id || "").trim();
@@ -77,25 +75,127 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const ref = db.collection("fixtures").doc(id);
-    const fixture = await ref.get();
+    const fixtureRef = db.collection("fixtures").doc(id);
 
-    if (!fixture.exists) {
-      return res.status(404).json({
-        error: "Fixture not found."
+    const result = await db.runTransaction(async transaction => {
+      const fixtureSnapshot = await transaction.get(fixtureRef);
+
+      if (!fixtureSnapshot.exists) {
+        throw new Error("FIXTURE_NOT_FOUND");
+      }
+
+      const fixtureData = fixtureSnapshot.data();
+
+      // Handle ordinary lock changes and unlocking.
+      if (field !== "lockWinnerMomPP" || !locked) {
+        transaction.update(fixtureRef, {
+          [field]: locked,
+          updatedAt: FieldValue.serverTimestamp()
+        });
+
+        return {
+          powerplaysConsumed: 0,
+          powerplaysDisabled: 0
+        };
+      }
+
+      // Do not consume Powerplays again if already locked.
+      if (fixtureData.lockWinnerMomPP === true) {
+        return {
+          powerplaysConsumed: 0,
+          powerplaysDisabled: 0
+        };
+      }
+
+      const predictionsQuery = db
+        .collection("predictions")
+        .where("matchId", "==", id);
+
+      const predictionsSnapshot = await transaction.get(
+        predictionsQuery
+      );
+
+      const selectedPredictions = predictionsSnapshot.docs
+        .filter(doc => {
+          const data = doc.data();
+          return data.powerplay === true && data.playerId;
+        });
+
+      const usageRefs = selectedPredictions.map(doc =>
+        db.collection("playerPowerplayUsage").doc(
+          String(doc.data().playerId)
+        )
+      );
+
+      const usageSnapshots = [];
+
+      // Read all usage documents before performing any writes.
+      for (const usageRef of usageRefs) {
+        usageSnapshots.push(
+          await transaction.get(usageRef)
+        );
+      }
+
+      let powerplaysConsumed = 0;
+      let powerplaysDisabled = 0;
+
+      for (let i = 0; i < selectedPredictions.length; i++) {
+        const predictionDoc = selectedPredictions[i];
+        const usageRef = usageRefs[i];
+        const usageSnapshot = usageSnapshots[i];
+
+        const usageData = usageSnapshot.exists
+          ? usageSnapshot.data()
+          : {};
+
+        const usedCount = Number(usageData.usedCount || 0);
+        const fixtureIds = Array.isArray(usageData.fixtureIds)
+          ? usageData.fixtureIds
+          : [];
+
+        // Avoid consuming the same fixture twice.
+        if (fixtureIds.includes(id)) {
+          continue;
+        }
+
+        // The player has already used all five Powerplays.
+        if (usedCount >= 5) {
+          transaction.update(predictionDoc.ref, {
+            powerplay: false,
+            updatedAt: FieldValue.serverTimestamp()
+          });
+
+          powerplaysDisabled++;
+          continue;
+        }
+
+        transaction.set(usageRef, {
+          playerId: predictionDoc.data().playerId,
+          usedCount: usedCount + 1,
+          fixtureIds: [...fixtureIds, id],
+          updatedAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        powerplaysConsumed++;
+      }
+
+      transaction.update(fixtureRef, {
+        lockWinnerMomPP: true,
+        updatedAt: FieldValue.serverTimestamp()
       });
-    }
 
-    await ref.update({
-      [field]: locked,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      return {
+        powerplaysConsumed,
+        powerplaysDisabled
+      };
     });
 
     return res.status(200).json({
       success: true,
       id,
       field,
-      locked
+      locked,
+      ...result
     });
 
   } catch (error) {
@@ -110,6 +210,12 @@ module.exports = async function handler(req, res) {
     if (error.message === "FORBIDDEN") {
       return res.status(403).json({
         error: "Admin access required"
+      });
+    }
+
+    if (error.message === "FIXTURE_NOT_FOUND") {
+      return res.status(404).json({
+        error: "Fixture not found."
       });
     }
 
