@@ -72,9 +72,13 @@ function setting(points, key, fallback) {
   return Number.isFinite(value) ? value : fallback;
 }
 
+
 function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore) {
+  prediction = prediction || {};
+
   const predictedWinner = String(prediction.winner || "").trim();
   const predictedMom = String(prediction.mom || "").trim();
+
   const predictedScore =
     prediction.score === "" || prediction.score == null
       ? null
@@ -84,39 +88,48 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
   const actualMom = String(fixture.manOfTheMatch || "").trim();
   const actualScore = Number(fixture.innings1.runs);
 
+  const hasWinnerPrediction = !!predictedWinner;
+  const hasMomPrediction = !!predictedMom;
+
+  const hasScorePrediction =
+    predictedScore !== null && Number.isFinite(predictedScore);
+
   const winnerCorrect =
-    !!predictedWinner && predictedWinner === actualWinner;
+    hasWinnerPrediction && predictedWinner === actualWinner;
 
   const momCorrect =
-    !!predictedMom && predictedMom === actualMom;
+    hasMomPrediction && predictedMom === actualMom;
 
   const exactScore =
-    predictedScore !== null &&
-    Number.isFinite(predictedScore) &&
-    predictedScore === actualScore;
+    hasScorePrediction && predictedScore === actualScore;
 
-  const scoreDifference =
-    predictedScore !== null && Number.isFinite(predictedScore)
-      ? Math.abs(predictedScore - actualScore)
-      : null;
+  const scoreDifference = hasScorePrediction
+    ? Math.abs(predictedScore - actualScore)
+    : null;
 
-  let winnerPoints = winnerCorrect
-    ? setting(pointsSettings, "winnerCorrect", 20)
-    : setting(pointsSettings, "winnerIncorrect", -10);
+  let winnerPoints = !hasWinnerPrediction
+    ? setting(pointsSettings, "winnerNoPrediction", -10)
+    : winnerCorrect
+      ? setting(pointsSettings, "winnerCorrect", 20)
+      : setting(pointsSettings, "winnerIncorrect", -10);
 
-  let momPoints = momCorrect
-    ? setting(pointsSettings, "momCorrect", 50)
-    : setting(pointsSettings, "momIncorrect", 0);
+  let momPoints = !hasMomPrediction
+    ? setting(pointsSettings, "momNoPrediction", 0)
+    : momCorrect
+      ? setting(pointsSettings, "momCorrect", 50)
+      : setting(pointsSettings, "momIncorrect", 0);
 
   let scorePoints = 0;
 
-  if (scoreDifference === 0) {
+  if (!hasScorePrediction) {
+    scorePoints = setting(pointsSettings, "scoreNoPrediction", 0);
+  } else if (scoreDifference === 0) {
     scorePoints = setting(pointsSettings, "scoreExact", 50);
-  } else if (scoreDifference !== null && scoreDifference <= 5) {
+  } else if (scoreDifference <= 5) {
     scorePoints = setting(pointsSettings, "scoreRange5", 20);
-  } else if (scoreDifference !== null && scoreDifference <= 10) {
+  } else if (scoreDifference <= 10) {
     scorePoints = setting(pointsSettings, "scoreRange10", 10);
-  } else if (scoreDifference !== null && scoreDifference <= 15) {
+  } else if (scoreDifference <= 15) {
     scorePoints = setting(pointsSettings, "scoreRange15", 5);
   } else {
     scorePoints = setting(pointsSettings, "scoreOutside", 0);
@@ -128,29 +141,34 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
       : 0;
 
   const manualOverrides =
-    existingScore && existingScore.manualOverrides &&
+    existingScore &&
+    existingScore.manualOverrides &&
     typeof existingScore.manualOverrides === "object"
       ? existingScore.manualOverrides
       : {};
 
-  // Apply saved manual component overrides before Powerplay.
-  if (Number.isFinite(Number(manualOverrides.winner))) {
+  if (
+    manualOverrides.winner !== null &&
+    manualOverrides.winner !== undefined &&
+    Number.isFinite(Number(manualOverrides.winner))
+  ) {
     winnerPoints = Number(manualOverrides.winner);
   }
 
-  if (Number.isFinite(Number(manualOverrides.mom))) {
+  if (
+    manualOverrides.mom !== null &&
+    manualOverrides.mom !== undefined &&
+    Number.isFinite(Number(manualOverrides.mom))
+  ) {
     momPoints = Number(manualOverrides.mom);
   }
 
-  if (Number.isFinite(Number(manualOverrides.score))) {
+  if (
+    manualOverrides.score !== null &&
+    manualOverrides.score !== undefined &&
+    Number.isFinite(Number(manualOverrides.score))
+  ) {
     scorePoints = Number(manualOverrides.score);
-  }
-
-  if (Number.isFinite(Number(manualOverrides.bonus))) {
-    // An explicit null means no override.
-    if (manualOverrides.bonus !== null) {
-      // Applied below.
-    }
   }
 
   let finalBonusPoints = bonusPoints;
@@ -164,6 +182,7 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
   }
 
   const powerplay = prediction.powerplay === true;
+
   const multiplier = powerplay
     ? setting(pointsSettings, "powerplayMultiplier", 2)
     : 1;
@@ -180,19 +199,15 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
     powerplay,
     multiplier,
     totalPoints,
-
     winnerCorrect,
     momCorrect,
     exactScore,
-
     manualOverrides,
-
     updatedAt: require("firebase-admin").firestore.FieldValue.serverTimestamp()
   };
 }
 
 async function recalculateFixtureScores(db, fixtureId, fixture) {
-  // Only score fixtures with complete results.
   if (
     fixture.status !== "Completed" ||
     !fixture.winningTeam ||
@@ -204,36 +219,45 @@ async function recalculateFixtureScores(db, fixtureId, fixture) {
     return;
   }
 
-  const [predictionsSnapshot, pointsSnapshot] = await Promise.all([
+  const [
+    playersSnapshot,
+    predictionsSnapshot,
+    pointsSnapshot
+  ] = await Promise.all([
+    db.collection("players").get(),
     db.collection("predictions")
       .where("matchId", "==", fixtureId)
       .get(),
-
-    db.collection("leagueSettings")
-      .doc("points")
-      .get()
+    db.collection("leagueSettings").doc("points").get()
   ]);
 
   const pointsSettings = pointsSnapshot.exists
     ? pointsSnapshot.data()
     : {};
 
+  const predictionsByPlayer = new Map();
+
+  predictionsSnapshot.docs.forEach(doc => {
+    const prediction = doc.data();
+    const playerId = String(prediction.playerId || "").trim();
+
+    if (playerId) {
+      predictionsByPlayer.set(playerId, prediction);
+    }
+  });
+
   const scoresCollection = db.collection("playerScores");
+  const playerDocs = playersSnapshot.docs;
 
-  const predictionDocs = predictionsSnapshot.docs;
-
-  // Firestore batches have a maximum of 500 writes.
-  for (let start = 0; start < predictionDocs.length; start += 400) {
+  for (let start = 0; start < playerDocs.length; start += 400) {
     const batch = db.batch();
 
-    const currentDocs = predictionDocs.slice(start, start + 400);
+    const currentPlayers = playerDocs.slice(start, start + 400);
 
-    for (const predictionDoc of currentDocs) {
-      const prediction = predictionDoc.data();
+    for (const playerDoc of currentPlayers) {
+      const playerId = playerDoc.id;
 
-      const playerId = String(prediction.playerId || "").trim();
-
-      if (!playerId) continue;
+      const prediction = predictionsByPlayer.get(playerId) || {};
 
       const scoreId = `${fixtureId}_${playerId}`;
       const scoreRef = scoresCollection.doc(scoreId);
@@ -261,6 +285,7 @@ async function recalculateFixtureScores(db, fixtureId, fixture) {
     await batch.commit();
   }
 }
+
 
 module.exports = async (req, res) => {
   res.setHeader(
