@@ -64,6 +64,10 @@ if (button.dataset.tab === "points") {
 if (button.dataset.tab === "scoring") {
   await loadScoringPlayers();
 }
+
+if (button.dataset.tab === "standings") {
+  await loadStandings();
+}
   });
 });
 
