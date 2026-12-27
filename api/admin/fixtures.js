@@ -67,6 +67,201 @@ function isValidDate(value) {
   );
 }
 
+function setting(points, key, fallback) {
+  const value = Number(points[key]);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore) {
+  const predictedWinner = String(prediction.winner || "").trim();
+  const predictedMom = String(prediction.mom || "").trim();
+  const predictedScore =
+    prediction.score === "" || prediction.score == null
+      ? null
+      : Number(prediction.score);
+
+  const actualWinner = String(fixture.winningTeam || "").trim();
+  const actualMom = String(fixture.manOfTheMatch || "").trim();
+  const actualScore = Number(fixture.innings1.runs);
+
+  const winnerCorrect =
+    !!predictedWinner && predictedWinner === actualWinner;
+
+  const momCorrect =
+    !!predictedMom && predictedMom === actualMom;
+
+  const exactScore =
+    predictedScore !== null &&
+    Number.isFinite(predictedScore) &&
+    predictedScore === actualScore;
+
+  const scoreDifference =
+    predictedScore !== null && Number.isFinite(predictedScore)
+      ? Math.abs(predictedScore - actualScore)
+      : null;
+
+  let winnerPoints = winnerCorrect
+    ? setting(pointsSettings, "winnerCorrect", 20)
+    : setting(pointsSettings, "winnerIncorrect", -10);
+
+  let momPoints = momCorrect
+    ? setting(pointsSettings, "momCorrect", 50)
+    : setting(pointsSettings, "momIncorrect", 0);
+
+  let scorePoints = 0;
+
+  if (scoreDifference === 0) {
+    scorePoints = setting(pointsSettings, "scoreExact", 50);
+  } else if (scoreDifference !== null && scoreDifference <= 5) {
+    scorePoints = setting(pointsSettings, "scoreRange5", 20);
+  } else if (scoreDifference !== null && scoreDifference <= 10) {
+    scorePoints = setting(pointsSettings, "scoreRange10", 10);
+  } else if (scoreDifference !== null && scoreDifference <= 15) {
+    scorePoints = setting(pointsSettings, "scoreRange15", 5);
+  } else {
+    scorePoints = setting(pointsSettings, "scoreOutside", 0);
+  }
+
+  const bonusPoints =
+    winnerCorrect && momCorrect && exactScore
+      ? setting(pointsSettings, "perfectPredictionBonus", 250)
+      : 0;
+
+  const manualOverrides =
+    existingScore && existingScore.manualOverrides &&
+    typeof existingScore.manualOverrides === "object"
+      ? existingScore.manualOverrides
+      : {};
+
+  // Apply saved manual component overrides before Powerplay.
+  if (Number.isFinite(Number(manualOverrides.winner))) {
+    winnerPoints = Number(manualOverrides.winner);
+  }
+
+  if (Number.isFinite(Number(manualOverrides.mom))) {
+    momPoints = Number(manualOverrides.mom);
+  }
+
+  if (Number.isFinite(Number(manualOverrides.score))) {
+    scorePoints = Number(manualOverrides.score);
+  }
+
+  if (Number.isFinite(Number(manualOverrides.bonus))) {
+    // An explicit null means no override.
+    if (manualOverrides.bonus !== null) {
+      // Applied below.
+    }
+  }
+
+  let finalBonusPoints = bonusPoints;
+
+  if (
+    manualOverrides.bonus !== null &&
+    manualOverrides.bonus !== undefined &&
+    Number.isFinite(Number(manualOverrides.bonus))
+  ) {
+    finalBonusPoints = Number(manualOverrides.bonus);
+  }
+
+  const powerplay = prediction.powerplay === true;
+  const multiplier = powerplay
+    ? setting(pointsSettings, "powerplayMultiplier", 2)
+    : 1;
+
+  const totalPoints =
+    (winnerPoints + momPoints + scorePoints + finalBonusPoints) *
+    multiplier;
+
+  return {
+    winnerPoints,
+    momPoints,
+    scorePoints,
+    bonusPoints: finalBonusPoints,
+    powerplay,
+    multiplier,
+    totalPoints,
+
+    winnerCorrect,
+    momCorrect,
+    exactScore,
+
+    manualOverrides,
+
+    updatedAt: require("firebase-admin").firestore.FieldValue.serverTimestamp()
+  };
+}
+
+async function recalculateFixtureScores(db, fixtureId, fixture) {
+  // Only score fixtures with complete results.
+  if (
+    fixture.status !== "Completed" ||
+    !fixture.winningTeam ||
+    !fixture.manOfTheMatch ||
+    !fixture.innings1 ||
+    fixture.innings1.runs === null ||
+    fixture.innings1.runs === undefined
+  ) {
+    return;
+  }
+
+  const [predictionsSnapshot, pointsSnapshot] = await Promise.all([
+    db.collection("predictions")
+      .where("matchId", "==", fixtureId)
+      .get(),
+
+    db.collection("leagueSettings")
+      .doc("points")
+      .get()
+  ]);
+
+  const pointsSettings = pointsSnapshot.exists
+    ? pointsSnapshot.data()
+    : {};
+
+  const scoresCollection = db.collection("playerScores");
+
+  const predictionDocs = predictionsSnapshot.docs;
+
+  // Firestore batches have a maximum of 500 writes.
+  for (let start = 0; start < predictionDocs.length; start += 400) {
+    const batch = db.batch();
+
+    const currentDocs = predictionDocs.slice(start, start + 400);
+
+    for (const predictionDoc of currentDocs) {
+      const prediction = predictionDoc.data();
+
+      const playerId = String(prediction.playerId || "").trim();
+
+      if (!playerId) continue;
+
+      const scoreId = `${fixtureId}_${playerId}`;
+      const scoreRef = scoresCollection.doc(scoreId);
+
+      const existingScoreDoc = await scoreRef.get();
+
+      const existingScore = existingScoreDoc.exists
+        ? existingScoreDoc.data()
+        : {};
+
+      const calculated = calculatePlayerScore(
+        prediction,
+        fixture,
+        pointsSettings,
+        existingScore
+      );
+
+      batch.set(scoreRef, {
+        playerId,
+        matchId: fixtureId,
+        ...calculated
+      }, { merge: true });
+    }
+
+    await batch.commit();
+  }
+}
+
 module.exports = async (req, res) => {
   res.setHeader(
     "Access-Control-Allow-Origin",
@@ -144,7 +339,6 @@ module.exports = async (req, res) => {
         badRequest("Invalid match status.");
       }
 
-      // Validate against saved Fixture Settings.
       const [
         teamsSnapshot,
         venuesSnapshot,
@@ -228,30 +422,31 @@ module.exports = async (req, res) => {
       }
 
       const data = {
-  matchNumber,
-  team1,
-  team2,
-  date,
-  startTime,
-  venue,
-  status,
-  winningTeam,
-  resultDescription: String(body.resultDescription || "").trim(),
-  innings1,
-  innings2,
-  manOfTheMatch,
+        matchNumber,
+        team1,
+        team2,
+        date,
+        startTime,
+        venue,
+        status,
+        winningTeam,
+        resultDescription: String(body.resultDescription || "").trim(),
+        innings1,
+        innings2,
+        manOfTheMatch,
+        lockWinnerMomPP: false,
+        lockScore: false,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      };
 
-  lockWinnerMomPP: false,
-  lockScore: false,
-
-  updatedAt: admin.firestore.FieldValue.serverTimestamp()
-};
       // CREATE FIXTURE
       if (req.method === "POST") {
         const ref = await collection.add({
           ...data,
           createdAt: admin.firestore.FieldValue.serverTimestamp()
         });
+
+        await recalculateFixtureScores(db, ref.id, data);
 
         return res.status(201).json({
           id: ref.id,
@@ -274,15 +469,19 @@ module.exports = async (req, res) => {
           error: "Fixture not found."
         });
       }
-const existingData = existing.data();
 
-data.lockWinnerMomPP =
-  existingData.lockWinnerMomPP === true;
+      const existingData = existing.data();
 
-data.lockScore =
-  existingData.lockScore === true;
-      
+      data.lockWinnerMomPP =
+        existingData.lockWinnerMomPP === true;
+
+      data.lockScore =
+        existingData.lockScore === true;
+
       await ref.update(data);
+
+      // Recalculate scores whenever completed fixture results are saved.
+      await recalculateFixtureScores(db, id, data);
 
       return res.status(200).json({
         id,
