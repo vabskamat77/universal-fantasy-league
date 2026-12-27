@@ -138,23 +138,20 @@ function calculateScore(prediction, fixture, points, manualOverrides) {
     impactPlayerCorrect = !!correctImpactPlayer;
 
     if (impactPlayerCorrect) {
-      impactPlayerPoints += 25;
+  impactPlayerPoints = 25;
 
-      if (Number(correctImpactPlayer.runs) >= 50) {
-        impactPlayerRunsPoints = 30;
-        impactPlayerPoints += 30;
-      }
+  if (Number(correctImpactPlayer.runs) >= 50) {
+    impactPlayerRunsPoints = 30;
+  }
 
-      if (Number(correctImpactPlayer.wickets) >= 3) {
-        impactPlayerWicketsPoints = 30;
-        impactPlayerPoints += 30;
-      }
+  if (Number(correctImpactPlayer.wickets) >= 3) {
+    impactPlayerWicketsPoints = 30;
+  }
 
-      if (predictedImpactPlayer === actualMom) {
-        impactPlayerMomPoints = 50;
-        impactPlayerPoints += 50;
-      }
-    }
+  if (predictedImpactPlayer === actualMom) {
+    impactPlayerMomPoints = 50;
+  }
+}
   }
 
   const powerplay = prediction.powerplay === true;
@@ -164,13 +161,16 @@ function calculateScore(prediction, fixture, points, manualOverrides) {
     : 1;
 
   const totalPoints =
-    (
-      winnerPoints +
-      momPoints +
-      scorePoints +
-      bonusPoints +
-      impactPlayerPoints
-    ) * multiplier;
+  (
+    winnerPoints +
+    momPoints +
+    scorePoints +
+    bonusPoints +
+    impactPlayerPoints +
+    impactPlayerRunsPoints +
+    impactPlayerWicketsPoints +
+    impactPlayerMomPoints
+  ) * multiplier;
 
   return {
     winnerPoints,
@@ -201,9 +201,9 @@ async function cleanPrediction(value, existingPrediction, fixture, db) {
   const winner = String(prediction.winner || "").trim();
   const mom = String(prediction.mom || "").trim();
   const impactPlayer = String(
-  prediction.impactPlayer ||
-  existingPrediction.impactPlayer ||
-  ""
+  prediction.impactPlayer !== undefined
+    ? prediction.impactPlayer
+    : existingPrediction.impactPlayer || ""
 ).trim();
 
 if (impactPlayer && !isPlayoffMatch(fixture)) {
@@ -421,6 +421,26 @@ module.exports = async (req, res) => {
           badRequest("Scoring can only be edited for completed fixtures with complete results.");
         }
 
+        if (isPlayoffMatch(fixture)) {
+  for (const [label, result] of [
+    ["Team 1", fixture.impactPlayer1],
+    ["Team 2", fixture.impactPlayer2]
+  ]) {
+    if (
+      !result ||
+      !result.player ||
+      result.runs === null ||
+      result.runs === undefined ||
+      result.wickets === null ||
+      result.wickets === undefined
+    ) {
+      badRequest(
+        `${label} Impact Player result is incomplete. Update the fixture results first.`
+      );
+    }
+  }
+}
+        
         const existingPrediction = predictionSnapshot.exists
           ? predictionSnapshot.data()
           : {};
