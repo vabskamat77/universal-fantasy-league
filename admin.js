@@ -775,6 +775,151 @@ $("#scoring-fixture-select").addEventListener("change", () => {
   updateScoringFixtureSelection();
 });
 
+// --------------------------------------------------
+// SCORING - SAVE CHANGED FIXTURES
+// --------------------------------------------------
+
+function getScoringCardChanges(card) {
+  const matchId = card.dataset.matchId;
+  const playerId = $("#scoring-player-select").value;
+
+  const prediction = scoringData.predictions.find(item =>
+    item.matchId === matchId &&
+    item.playerId === playerId
+  ) || {};
+
+  const score = scoringData.scores.find(item =>
+    item.matchId === matchId &&
+    item.playerId === playerId
+  ) || {};
+
+  const getValue = field =>
+    card.querySelector(`[data-scoring-field="${field}"]`).value.trim();
+
+  const newPrediction = {
+    winner: getValue("winner"),
+    mom: getValue("mom"),
+    score: getValue("score")
+  };
+
+  const oldPrediction = {
+    winner: prediction.winner || "",
+    mom: prediction.mom || "",
+    score: prediction.score == null ? "" : String(prediction.score)
+  };
+
+  const overrides = {};
+  const oldOverrides = score.manualOverrides || {};
+
+  ["winner", "mom", "score", "bonus"].forEach(key => {
+    const value = getValue(`override-${key}`);
+    overrides[key] = value === "" ? null : Number(value);
+  });
+
+  const predictionChanged =
+    JSON.stringify(newPrediction) !== JSON.stringify(oldPrediction);
+
+  const overridesChanged = ["winner", "mom", "score", "bonus"].some(key => {
+    const oldValue = oldOverrides[key] == null
+      ? ""
+      : String(oldOverrides[key]);
+
+    const newValue = getValue(`override-${key}`);
+
+    return oldValue !== newValue;
+  });
+
+  return {
+    matchId,
+    prediction: newPrediction,
+    manualOverrides: overrides,
+    changed: predictionChanged || overridesChanged
+  };
+}
+
+$("#save-player-scoring").addEventListener("click", async () => {
+  const playerId = $("#scoring-player-select").value;
+  const button = $("#save-player-scoring");
+  const message = $("#player-scoring-message");
+
+  message.textContent = "";
+  message.className = "message";
+
+  if (!playerId) {
+    message.textContent = "Please select a player.";
+    return;
+  }
+
+  const cards = [
+    ...$("#scoring-fixtures-list").querySelectorAll(".scoring-fixture-card")
+  ];
+
+  const changes = cards
+    .map(getScoringCardChanges)
+    .filter(item => item.changed);
+
+  if (!changes.length) {
+    message.textContent = "No changes to save.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = `Saving ${changes.length} changed fixture(s)...`;
+
+  const saved = [];
+  const failed = [];
+
+  try {
+    for (const change of changes) {
+      try {
+        await api("/api/admin/scoring", {
+          method: "POST",
+          body: JSON.stringify({
+            playerId,
+            matchId: change.matchId,
+            prediction: change.prediction,
+            manualOverrides: change.manualOverrides
+          })
+        });
+
+        saved.push(change.matchId);
+
+      } catch (error) {
+        failed.push({
+          matchId: change.matchId,
+          error: error.message
+        });
+      }
+    }
+
+    // Reload authoritative data from the backend.
+    if (saved.length) {
+      const refreshed = await api("/api/admin/scoring");
+      scoringData = refreshed;
+      updateScoringFixtureSelection();
+    }
+
+    if (!failed.length) {
+      message.textContent =
+        `${saved.length} changed fixture(s) saved successfully.`;
+      message.className = "message success";
+
+    } else {
+      message.textContent =
+        `${saved.length} saved; ${failed.length} failed. ` +
+        failed.map(item => item.error).join(" | ");
+      message.className = "message";
+    }
+
+  } catch (error) {
+    message.textContent = error.message;
+    message.className = "message";
+
+  } finally {
+    button.disabled = false;
+  }
+});
+
 // Create the edit form dynamically without changing Admin HTML.
 const playerEditor = createPlayerEditor();
 $("#player-list").parentElement.insertBefore(
