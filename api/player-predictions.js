@@ -76,6 +76,16 @@ module.exports = async (req, res) => {
     // GET: Return this player's own predictions.
     if (req.method === "GET") {
       const predictionDoc = await predictionRef.get();
+      const usageDoc = await db
+  .collection("playerPowerplayUsage")
+  .doc(decoded.playerId)
+  .get();
+
+const powerplayUsed = usageDoc.exists
+  ? Number(usageDoc.data().usedCount || 0)
+  : 0;
+
+const powerplayLimit = 5;
       const prediction = predictionDoc.exists ? predictionDoc.data() : {};
 
 return res.status(200).json({
@@ -86,6 +96,9 @@ return res.status(200).json({
   powerplay: typeof prediction.powerplay === "boolean"
     ? prediction.powerplay
     : null,
+  powerplayUsed,
+  powerplayRemaining: Math.max(0, powerplayLimit - powerplayUsed),
+  powerplayAvailable: powerplayUsed < powerplayLimit,
   lockWinnerMomPP: fixture.lockWinnerMomPP === true,
   lockScore: fixture.lockScore === true
 });
@@ -196,11 +209,29 @@ const includesLockedPrediction =
 
       updates.mom = mom;
     }
-if (Object.prototype.hasOwnProperty.call(body, "powerplay")) {
+
+  if (Object.prototype.hasOwnProperty.call(body, "powerplay")) {
   if (typeof body.powerplay !== "boolean") {
     return res.status(400).json({
       error: "Powerplay prediction must be Yes or No."
     });
+  }
+
+  if (body.powerplay === true) {
+    const usageDoc = await db
+      .collection("playerPowerplayUsage")
+      .doc(decoded.playerId)
+      .get();
+
+    const powerplayUsed = usageDoc.exists
+      ? Number(usageDoc.data().usedCount || 0)
+      : 0;
+
+    if (powerplayUsed >= 5) {
+      return res.status(400).json({
+        error: "You have already used all five Powerplays."
+      });
+    }
   }
 
   updates.powerplay = body.powerplay;
