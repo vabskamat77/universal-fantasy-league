@@ -219,10 +219,10 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
   // PERFECT PREDICTION BONUS
   // ------------------------------------------
 
-  const bonusPoints =
-    winnerCorrect && momCorrect && exactScore
-      ? setting(pointsSettings, "perfectPredictionBonus", 250)
-      : 0;
+ const bonusPoints =
+  winnerCorrect && momCorrect && exactScore
+    ? (playoff ? 250 : setting(pointsSettings, "perfectPredictionBonus", 250))
+    : 0;
 
   // ------------------------------------------
   // MANUAL SCORING OVERRIDES
