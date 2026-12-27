@@ -30,16 +30,17 @@ function isPlayoffMatch(fixture) {
   return matchNumber >= 71 && matchNumber <= 74;
 }
 
-
-function calculateScore(prediction, fixture, points, manualOverrides) {
+function calculateScore(prediction, fixture, points) {
   prediction = prediction || {};
-  manualOverrides = manualOverrides || {};
+  points = points || {};
 
   const playoff = isPlayoffMatch(fixture);
 
   const predictedWinner = String(prediction.winner || "").trim();
   const predictedMom = String(prediction.mom || "").trim();
-  const predictedImpactPlayer = String(prediction.impactPlayer || "").trim();
+  const predictedImpactPlayer = String(
+    prediction.impactPlayer || ""
+  ).trim();
 
   const predictedScore =
     prediction.score === "" || prediction.score == null
@@ -66,59 +67,70 @@ function calculateScore(prediction, fixture, points, manualOverrides) {
     ? Math.abs(predictedScore - actualScore)
     : null;
 
-  let winnerPoints = playoff
-    ? (winnerCorrect ? 40 : -20)
+  // MATCH WINNER
+  const winnerPoints = playoff
+    ? !predictedWinner
+      ? setting(points, "playoffWinnerNoPrediction", -20)
+      : winnerCorrect
+        ? setting(points, "playoffWinnerCorrect", 40)
+        : setting(points, "playoffWinnerIncorrect", -20)
     : !predictedWinner
       ? setting(points, "winnerNoPrediction", -10)
       : winnerCorrect
         ? setting(points, "winnerCorrect", 20)
         : setting(points, "winnerIncorrect", -10);
 
-  let momPoints = playoff
-    ? (momCorrect ? 100 : 0)
+  // MAN OF THE MATCH
+  const momPoints = playoff
+    ? !predictedMom
+      ? setting(points, "playoffMomNoPrediction", 0)
+      : momCorrect
+        ? setting(points, "playoffMomCorrect", 100)
+        : setting(points, "playoffMomIncorrect", 0)
     : !predictedMom
       ? setting(points, "momNoPrediction", 0)
       : momCorrect
         ? setting(points, "momCorrect", 50)
         : setting(points, "momIncorrect", 0);
 
+  // FIRST INNINGS SCORE
   let scorePoints = 0;
 
   if (!hasScore) {
-    scorePoints = playoff ? 0 : setting(points, "scoreNoPrediction", 0);
+    scorePoints = playoff
+      ? setting(points, "playoffScoreNoPrediction", 0)
+      : setting(points, "scoreNoPrediction", 0);
   } else if (difference === 0) {
-    scorePoints = playoff ? 100 : setting(points, "scoreExact", 50);
+    scorePoints = playoff
+      ? setting(points, "playoffScoreExact", 100)
+      : setting(points, "scoreExact", 50);
   } else if (difference <= 5) {
-    scorePoints = playoff ? 40 : setting(points, "scoreRange5", 20);
+    scorePoints = playoff
+      ? setting(points, "playoffScoreRange5", 40)
+      : setting(points, "scoreRange5", 20);
   } else if (difference <= 10) {
-    scorePoints = playoff ? 20 : setting(points, "scoreRange10", 10);
+    scorePoints = playoff
+      ? setting(points, "playoffScoreRange10", 20)
+      : setting(points, "scoreRange10", 10);
   } else if (difference <= 15) {
-    scorePoints = playoff ? 10 : setting(points, "scoreRange15", 5);
+    scorePoints = playoff
+      ? setting(points, "playoffScoreRange15", 10)
+      : setting(points, "scoreRange15", 5);
   } else {
-    scorePoints = playoff ? 0 : setting(points, "scoreOutside", 0);
+    scorePoints = playoff
+      ? setting(points, "playoffScoreOutside", 0)
+      : setting(points, "scoreOutside", 0);
   }
 
-  let bonusPoints =
+  // PERFECT PREDICTION BONUS
+  const bonusPoints =
     winnerCorrect && momCorrect && exactScore
-      ? (playoff ? 250 : setting(points, "perfectPredictionBonus", 250))
+      ? playoff
+        ? setting(points, "playoffPerfectPredictionBonus", 250)
+        : setting(points, "perfectPredictionBonus", 250)
       : 0;
 
-  if (manualOverrides.winner !== null && manualOverrides.winner !== undefined) {
-    winnerPoints = Number(manualOverrides.winner);
-  }
-
-  if (manualOverrides.mom !== null && manualOverrides.mom !== undefined) {
-    momPoints = Number(manualOverrides.mom);
-  }
-
-  if (manualOverrides.score !== null && manualOverrides.score !== undefined) {
-    scorePoints = Number(manualOverrides.score);
-  }
-
-  if (manualOverrides.bonus !== null && manualOverrides.bonus !== undefined) {
-    bonusPoints = Number(manualOverrides.bonus);
-  }
-
+  // IMPACT PLAYER POINTS — PLAYOFFS ONLY
   let impactPlayerPoints = 0;
   let impactPlayerCorrect = false;
   let impactPlayerRunsPoints = 0;
@@ -138,30 +150,46 @@ function calculateScore(prediction, fixture, points, manualOverrides) {
     impactPlayerCorrect = !!correctImpactPlayer;
 
     if (impactPlayerCorrect) {
-  impactPlayerPoints = 25;
+      impactPlayerPoints = setting(
+        points,
+        "playoffImpactPlayerCorrect",
+        25
+      );
 
-  if (Number(correctImpactPlayer.runs) >= 50) {
-    impactPlayerRunsPoints = 30;
+      if (Number(correctImpactPlayer.runs) >= 50) {
+        impactPlayerRunsPoints = setting(
+          points,
+          "playoffImpactPlayerRuns",
+          30
+        );
+      }
+
+      if (Number(correctImpactPlayer.wickets) >= 3) {
+        impactPlayerWicketsPoints = setting(
+          points,
+          "playoffImpactPlayerWickets",
+          30
+        );
+      }
+
+      if (predictedImpactPlayer === actualMom) {
+        impactPlayerMomPoints = setting(
+          points,
+          "playoffImpactPlayerMom",
+          50
+        );
+      }
+    }
   }
 
-  if (Number(correctImpactPlayer.wickets) >= 3) {
-    impactPlayerWicketsPoints = 30;
-  }
-
-  if (predictedImpactPlayer === actualMom) {
-    impactPlayerMomPoints = 50;
-  }
-}
-  }
-
+  // POWERPLAY MULTIPLIER
   const powerplay = prediction.powerplay === true;
 
   const multiplier = powerplay
     ? setting(points, "powerplayMultiplier", 2)
     : 1;
 
-  const totalPoints =
-  (
+  const totalPoints = (
     winnerPoints +
     momPoints +
     scorePoints +
@@ -189,42 +217,46 @@ function calculateScore(prediction, fixture, points, manualOverrides) {
     totalPoints,
     winnerCorrect,
     momCorrect,
-    exactScore,
-    manualOverrides
+    exactScore
   };
 }
 
-
 async function cleanPrediction(value, existingPrediction, fixture, db) {
   const prediction = value || {};
+  existingPrediction = existingPrediction || {};
 
   const winner = String(prediction.winner || "").trim();
   const mom = String(prediction.mom || "").trim();
+
   const impactPlayer = String(
-  prediction.impactPlayer !== undefined
-    ? prediction.impactPlayer
-    : existingPrediction.impactPlayer || ""
-).trim();
+    prediction.impactPlayer !== undefined
+      ? prediction.impactPlayer
+      : existingPrediction.impactPlayer || ""
+  ).trim();
 
-if (impactPlayer && !isPlayoffMatch(fixture)) {
-  badRequest("Impact Player predictions are only allowed for playoff matches.");
-}  
-
-if (impactPlayer) {
-  const squadSnapshot = await db
-    .collection("teamSquads")
-    .where("team", "in", [fixture.team1, fixture.team2])
-    .get();
-
-  const validPlayers = squadSnapshot.docs.map(doc =>
-    String(doc.data().name || "").trim()
-  );
-
-  if (!validPlayers.includes(impactPlayer)) {
-    badRequest("Select an Impact Player from one of the two match squads.");
+  if (impactPlayer && !isPlayoffMatch(fixture)) {
+    badRequest(
+      "Impact Player predictions are only allowed for playoff matches."
+    );
   }
-}
-  
+
+  if (impactPlayer) {
+    const squadSnapshot = await db
+      .collection("teamSquads")
+      .where("team", "in", [fixture.team1, fixture.team2])
+      .get();
+
+    const validPlayers = squadSnapshot.docs.map(doc =>
+      String(doc.data().name || "").trim()
+    );
+
+    if (!validPlayers.includes(impactPlayer)) {
+      badRequest(
+        "Select an Impact Player from one of the two match squads."
+      );
+    }
+  }
+
   const rawScore = prediction.score;
 
   const score =
@@ -233,12 +265,18 @@ if (impactPlayer) {
       : Number(rawScore);
 
   if (winner && ![fixture.team1, fixture.team2].includes(winner)) {
-    badRequest("Predicted winner must be one of the fixture teams.");
+    badRequest(
+      "Predicted winner must be one of the fixture teams."
+    );
   }
 
-  if (score !== null &&
-      (!Number.isInteger(score) || score < 0)) {
-    badRequest("Predicted first-innings score must be a valid whole number.");
+  if (
+    score !== null &&
+    (!Number.isInteger(score) || score < 0)
+  ) {
+    badRequest(
+      "Predicted first-innings score must be a valid whole number."
+    );
   }
 
   return {
@@ -246,47 +284,11 @@ if (impactPlayer) {
     mom,
     impactPlayer,
     score,
-    // Powerplay is deliberately preserved; this endpoint cannot
-    // consume, refund, or change a player's Powerplay use.
+
+    // Powerplay is preserved.
+    // This endpoint cannot consume, refund or change Powerplay usage.
     powerplay: existingPrediction.powerplay === true
   };
-}
-
-function cleanManualOverrides(value, existingOverrides) {
-  const allowed = ["winner", "mom", "score", "bonus"];
-
-  const overrides = {
-    ...(existingOverrides || {})
-  };
-
-  if (value === undefined) return overrides;
-
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    badRequest("Invalid manual score overrides.");
-  }
-
-  for (const key of Object.keys(value)) {
-    if (!allowed.includes(key)) {
-      badRequest("Invalid manual score override field.");
-    }
-
-    const raw = value[key];
-
-    if (raw === null || raw === "") {
-      overrides[key] = null;
-      continue;
-    }
-
-    const number = Number(raw);
-
-    if (!Number.isFinite(number)) {
-      badRequest(`Invalid ${key} points override.`);
-    }
-
-    overrides[key] = number;
-  }
-
-  return overrides;
 }
 
 module.exports = async (req, res) => {
@@ -294,10 +296,12 @@ module.exports = async (req, res) => {
     "Access-Control-Allow-Origin",
     process.env.ALLOWED_ORIGIN || "*"
   );
+
   res.setHeader(
     "Access-Control-Allow-Headers",
     "Content-Type, Authorization"
   );
+
   res.setHeader(
     "Access-Control-Allow-Methods",
     "GET, POST, OPTIONS"
@@ -362,7 +366,7 @@ module.exports = async (req, res) => {
       });
     }
 
-    // POST: SAVE ONE PLAYER'S SCORING CHANGES
+    // POST: SAVE ONE PLAYER'S PREDICTION AND CALCULATE SCORE
     if (req.method === "POST") {
       const body = req.body || {};
 
@@ -373,18 +377,23 @@ module.exports = async (req, res) => {
         badRequest("Player and fixture are required.");
       }
 
-      if (!body.prediction ||
-          typeof body.prediction !== "object" ||
-          Array.isArray(body.prediction)) {
+      if (
+        !body.prediction ||
+        typeof body.prediction !== "object" ||
+        Array.isArray(body.prediction)
+      ) {
         badRequest("Prediction details are required.");
       }
 
       const playerRef = db.collection("players").doc(playerId);
       const fixtureRef = db.collection("fixtures").doc(matchId);
+
       const predictionRef = db.collection("predictions")
         .doc(`${matchId}_${playerId}`);
+
       const scoreRef = db.collection("playerScores")
         .doc(`${matchId}_${playerId}`);
+
       const pointsRef = db.collection("leagueSettings").doc("points");
 
       const result = await db.runTransaction(async transaction => {
@@ -392,13 +401,11 @@ module.exports = async (req, res) => {
           playerSnapshot,
           fixtureSnapshot,
           predictionSnapshot,
-          scoreSnapshot,
           pointsSnapshot
         ] = await Promise.all([
           transaction.get(playerRef),
           transaction.get(fixtureRef),
           transaction.get(predictionRef),
-          transaction.get(scoreRef),
           transaction.get(pointsRef)
         ]);
 
@@ -412,41 +419,41 @@ module.exports = async (req, res) => {
 
         const fixture = fixtureSnapshot.data();
 
-        if (fixture.status !== "Completed" ||
-            !fixture.winningTeam ||
-            !fixture.manOfTheMatch ||
-            !fixture.innings1 ||
-            fixture.innings1.runs === null ||
-            fixture.innings1.runs === undefined) {
-          badRequest("Scoring can only be edited for completed fixtures with complete results.");
+        if (
+          fixture.status !== "Completed" ||
+          !fixture.winningTeam ||
+          !fixture.manOfTheMatch ||
+          !fixture.innings1 ||
+          fixture.innings1.runs === null ||
+          fixture.innings1.runs === undefined
+        ) {
+          badRequest(
+            "Scoring can only be edited for completed fixtures with complete results."
+          );
         }
 
         if (isPlayoffMatch(fixture)) {
-  for (const [label, result] of [
-    ["Team 1", fixture.impactPlayer1],
-    ["Team 2", fixture.impactPlayer2]
-  ]) {
-    if (
-      !result ||
-      !result.player ||
-      result.runs === null ||
-      result.runs === undefined ||
-      result.wickets === null ||
-      result.wickets === undefined
-    ) {
-      badRequest(
-        `${label} Impact Player result is incomplete. Update the fixture results first.`
-      );
-    }
-  }
-}
-        
+          for (const [label, result] of [
+            ["Team 1", fixture.impactPlayer1],
+            ["Team 2", fixture.impactPlayer2]
+          ]) {
+            if (
+              !result ||
+              !result.player ||
+              result.runs === null ||
+              result.runs === undefined ||
+              result.wickets === null ||
+              result.wickets === undefined
+            ) {
+              badRequest(
+                `${label} Impact Player result is incomplete. Update the fixture results first.`
+              );
+            }
+          }
+        }
+
         const existingPrediction = predictionSnapshot.exists
           ? predictionSnapshot.data()
-          : {};
-
-        const existingScore = scoreSnapshot.exists
-          ? scoreSnapshot.data()
           : {};
 
         const points = pointsSnapshot.exists
@@ -454,22 +461,16 @@ module.exports = async (req, res) => {
           : {};
 
         const prediction = await cleanPrediction(
-        body.prediction,
-        existingPrediction,
-        fixture,
-        db
-        );
-
-        const manualOverrides = cleanManualOverrides(
-          body.manualOverrides,
-          existingScore.manualOverrides || {}
+          body.prediction,
+          existingPrediction,
+          fixture,
+          db
         );
 
         const calculated = calculateScore(
           prediction,
           fixture,
-          points,
-          manualOverrides
+          points
         );
 
         const timestamp =
@@ -496,7 +497,7 @@ module.exports = async (req, res) => {
       });
 
       return res.status(200).json({
-        message: "Player scoring changes saved.",
+        message: "Player prediction saved and score calculated.",
         ...result
       });
     }
