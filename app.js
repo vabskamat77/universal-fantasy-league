@@ -31,6 +31,7 @@ let dashboardLoaded = false;
 let currentFixture = null;
 let winnerLocked = true;
 let momLocked = true;
+let impactPlayerLocked = true;
 let powerplayLocked = true;
 let powerplayAvailable = true;
 let powerplayRemaining = 5;
@@ -482,6 +483,149 @@ document.querySelector("#save-mom").addEventListener(
   saveMomPrediction
 );
 
+// ------------------------------
+// IMPACT PLAYER PREDICTION
+// ------------------------------
+
+async function loadImpactPlayerPrediction(fixture) {
+  const impactSelect = document.querySelector("#prediction-impact-player");
+  const saveButton = document.querySelector("#save-impact-player");
+
+  const startTimestamp = Number(fixture.startTimestamp);
+
+  impactSelect.disabled = true;
+  saveButton.disabled = true;
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-predictions?matchId=${encodeURIComponent(fixture.id)}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    adminWinnerMomPPLocked = result.lockWinnerMomPP === true;
+
+    impactPlayerLocked =
+      adminWinnerMomPPLocked ||
+      !Number.isFinite(startTimestamp) ||
+      Date.now() >= startTimestamp;
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load Impact Player prediction.");
+    }
+
+    impactSelect.value = result.impactPlayer || "";
+
+    updateSavedPrediction(
+      "saved-impact-player",
+      "save-impact-player",
+      result.impactPlayer || "",
+      !!result.impactPlayer
+    );
+
+    if (impactPlayerLocked) {
+      impactSelect.disabled = true;
+      saveButton.disabled = true;
+      saveButton.textContent = "Locked";
+    } else {
+      impactSelect.disabled = false;
+      saveButton.disabled = false;
+    }
+
+  } catch (error) {
+    console.error("Impact Player loading error:", error);
+
+    impactSelect.disabled = true;
+    saveButton.disabled = true;
+  }
+}
+
+
+async function saveImpactPlayerPrediction() {
+  const impactSelect = document.querySelector("#prediction-impact-player");
+  const saveButton = document.querySelector("#save-impact-player");
+  const predictionMessage = document.querySelector("#prediction-message");
+
+  if (!currentFixture || impactPlayerLocked) {
+    predictionMessage.textContent =
+      "Impact Player predictions are currently locked.";
+    return;
+  }
+
+  const impactPlayer = impactSelect.value;
+
+  if (!impactPlayer) {
+    predictionMessage.textContent =
+      "Please select your Impact Player prediction.";
+    return;
+  }
+
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving...";
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-predictions`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          matchId: currentFixture.id,
+          impactPlayer
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to save Impact Player prediction.");
+    }
+
+    updateSavedPrediction(
+      "saved-impact-player",
+      "save-impact-player",
+      result.impactPlayer,
+      true
+    );
+
+    predictionMessage.textContent =
+      `Success! Your Impact Player prediction (${result.impactPlayer}) has been saved.`;
+
+  } catch (error) {
+    console.error("Impact Player saving error:", error);
+    predictionMessage.textContent = error.message;
+
+  } finally {
+    saveButton.textContent = impactPlayerLocked
+      ? "Locked"
+      : (document.querySelector("#saved-impact-player").textContent
+          ? "Change/Update"
+          : "Submit");
+
+    if (!impactPlayerLocked) {
+      saveButton.disabled = false;
+    }
+  }
+}
+
+document.querySelector("#save-impact-player").addEventListener(
+  "click",
+  saveImpactPlayerPrediction
+);
 
  // ------------------------------
  // SCORE PREDICTION
