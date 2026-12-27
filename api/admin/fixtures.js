@@ -67,6 +67,42 @@ function isValidDate(value) {
   );
 }
 
+function isPlayoffMatch(fixture) {
+  const matchNumber = Number(fixture.matchNumber);
+  return matchNumber >= 71 && matchNumber <= 74;
+}
+
+function cleanImpactPlayerResult(value, fieldName) {
+  const result = value || {};
+
+  const player = String(result.player || "").trim();
+
+  const runs = result.runs === "" || result.runs == null
+    ? null
+    : Number(result.runs);
+
+  const wickets = result.wickets === "" || result.wickets == null
+    ? null
+    : Number(result.wickets);
+
+  if (runs !== null && (!Number.isInteger(runs) || runs < 0)) {
+    badRequest(`${fieldName}: Invalid runs.`);
+  }
+
+  if (
+    wickets !== null &&
+    (!Number.isInteger(wickets) || wickets < 0 || wickets > 10)
+  ) {
+    badRequest(`${fieldName}: Invalid wickets.`);
+  }
+
+  return {
+    player,
+    runs,
+    wickets
+  };
+}
+
 function setting(points, key, fallback) {
   const value = Number(points[key]);
   return Number.isFinite(value) ? value : fallback;
@@ -76,8 +112,11 @@ function setting(points, key, fallback) {
 function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore) {
   prediction = prediction || {};
 
+  const playoff = isPlayoffMatch(fixture);
+
   const predictedWinner = String(prediction.winner || "").trim();
   const predictedMom = String(prediction.mom || "").trim();
+  const predictedImpactPlayer = String(prediction.impactPlayer || "").trim();
 
   const predictedScore =
     prediction.score === "" || prediction.score == null
@@ -107,38 +146,87 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
     ? Math.abs(predictedScore - actualScore)
     : null;
 
-  let winnerPoints = !hasWinnerPrediction
-    ? setting(pointsSettings, "winnerNoPrediction", -10)
-    : winnerCorrect
-      ? setting(pointsSettings, "winnerCorrect", 20)
-      : setting(pointsSettings, "winnerIncorrect", -10);
+  // ------------------------------------------
+  // MATCH WINNER POINTS
+  // ------------------------------------------
 
-  let momPoints = !hasMomPrediction
-    ? setting(pointsSettings, "momNoPrediction", 0)
-    : momCorrect
-      ? setting(pointsSettings, "momCorrect", 50)
-      : setting(pointsSettings, "momIncorrect", 0);
+  let winnerPoints;
+
+  if (playoff) {
+    winnerPoints = winnerCorrect ? 40 : -20;
+  } else {
+    winnerPoints = !hasWinnerPrediction
+      ? setting(pointsSettings, "winnerNoPrediction", -10)
+      : winnerCorrect
+        ? setting(pointsSettings, "winnerCorrect", 20)
+        : setting(pointsSettings, "winnerIncorrect", -10);
+  }
+
+  // ------------------------------------------
+  // MAN OF THE MATCH POINTS
+  // ------------------------------------------
+
+  let momPoints;
+
+  if (playoff) {
+    momPoints = momCorrect ? 100 : 0;
+  } else {
+    momPoints = !hasMomPrediction
+      ? setting(pointsSettings, "momNoPrediction", 0)
+      : momCorrect
+        ? setting(pointsSettings, "momCorrect", 50)
+        : setting(pointsSettings, "momIncorrect", 0);
+  }
+
+  // ------------------------------------------
+  // FIRST INNINGS SCORE POINTS
+  // ------------------------------------------
 
   let scorePoints = 0;
 
   if (!hasScorePrediction) {
-    scorePoints = setting(pointsSettings, "scoreNoPrediction", 0);
+    scorePoints = playoff
+      ? 0
+      : setting(pointsSettings, "scoreNoPrediction", 0);
+
   } else if (scoreDifference === 0) {
-    scorePoints = setting(pointsSettings, "scoreExact", 50);
+    scorePoints = playoff
+      ? 100
+      : setting(pointsSettings, "scoreExact", 50);
+
   } else if (scoreDifference <= 5) {
-    scorePoints = setting(pointsSettings, "scoreRange5", 20);
+    scorePoints = playoff
+      ? 40
+      : setting(pointsSettings, "scoreRange5", 20);
+
   } else if (scoreDifference <= 10) {
-    scorePoints = setting(pointsSettings, "scoreRange10", 10);
+    scorePoints = playoff
+      ? 20
+      : setting(pointsSettings, "scoreRange10", 10);
+
   } else if (scoreDifference <= 15) {
-    scorePoints = setting(pointsSettings, "scoreRange15", 5);
+    scorePoints = playoff
+      ? 10
+      : setting(pointsSettings, "scoreRange15", 5);
+
   } else {
-    scorePoints = setting(pointsSettings, "scoreOutside", 0);
+    scorePoints = playoff
+      ? 0
+      : setting(pointsSettings, "scoreOutside", 0);
   }
+
+  // ------------------------------------------
+  // PERFECT PREDICTION BONUS
+  // ------------------------------------------
 
   const bonusPoints =
     winnerCorrect && momCorrect && exactScore
       ? setting(pointsSettings, "perfectPredictionBonus", 250)
       : 0;
+
+  // ------------------------------------------
+  // MANUAL SCORING OVERRIDES
+  // ------------------------------------------
 
   const manualOverrides =
     existingScore &&
@@ -181,6 +269,56 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
     finalBonusPoints = Number(manualOverrides.bonus);
   }
 
+  // ------------------------------------------
+  // IMPACT PLAYER POINTS - PLAYOFFS ONLY
+  // ------------------------------------------
+
+  let impactPlayerPoints = 0;
+  let impactPlayerCorrect = false;
+  let impactPlayerRunsPoints = 0;
+  let impactPlayerWicketsPoints = 0;
+  let impactPlayerMomPoints = 0;
+
+  if (playoff && predictedImpactPlayer) {
+    const actualImpactPlayers = [
+      fixture.impactPlayer1,
+      fixture.impactPlayer2
+    ].filter(result => result && result.player);
+
+    const correctImpactPlayer = actualImpactPlayers.find(
+      result => result.player === predictedImpactPlayer
+    );
+
+    impactPlayerCorrect = !!correctImpactPlayer;
+
+    if (impactPlayerCorrect) {
+      // Correct Impact Player prediction.
+      impactPlayerPoints += 25;
+
+      // 50 or more runs.
+      if (Number(correctImpactPlayer.runs) >= 50) {
+        impactPlayerRunsPoints = 30;
+        impactPlayerPoints += 30;
+      }
+
+      // 3 or more wickets.
+      if (Number(correctImpactPlayer.wickets) >= 3) {
+        impactPlayerWicketsPoints = 30;
+        impactPlayerPoints += 30;
+      }
+
+      // Correct Impact Player must also be the actual MOM.
+      if (predictedImpactPlayer === actualMom) {
+        impactPlayerMomPoints = 50;
+        impactPlayerPoints += 50;
+      }
+    }
+  }
+
+  // ------------------------------------------
+  // POWERPLAY MULTIPLIER
+  // ------------------------------------------
+
   const powerplay = prediction.powerplay === true;
 
   const multiplier = powerplay
@@ -188,21 +326,36 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
     : 1;
 
   const totalPoints =
-    (winnerPoints + momPoints + scorePoints + finalBonusPoints) *
-    multiplier;
+    (
+      winnerPoints +
+      momPoints +
+      scorePoints +
+      finalBonusPoints +
+      impactPlayerPoints
+    ) * multiplier;
 
   return {
     winnerPoints,
     momPoints,
     scorePoints,
     bonusPoints: finalBonusPoints,
+
+    impactPlayerPoints,
+    impactPlayerCorrect,
+    impactPlayerRunsPoints,
+    impactPlayerWicketsPoints,
+    impactPlayerMomPoints,
+
     powerplay,
     multiplier,
     totalPoints,
+
     winnerCorrect,
     momCorrect,
     exactScore,
+
     manualOverrides,
+
     updatedAt: require("firebase-admin").firestore.FieldValue.serverTimestamp()
   };
 }
@@ -446,6 +599,64 @@ module.exports = async (req, res) => {
         }
       }
 
+    // ACTUAL IMPACT PLAYERS - PLAYOFFS ONLY
+const impactPlayer1 = cleanImpactPlayerResult(
+  body.impactPlayer1,
+  "Team 1 Impact Player"
+);
+
+const impactPlayer2 = cleanImpactPlayerResult(
+  body.impactPlayer2,
+  "Team 2 Impact Player"
+);
+
+if (!isPlayoffMatch({ matchNumber })) {
+  if (impactPlayer1.player || impactPlayer2.player) {
+    badRequest("Impact Player results are only allowed for playoff matches.");
+  }
+} else {
+  // Validate Team 1's actual Impact Player.
+  if (impactPlayer1.player) {
+    const validTeam1Players = savedSquads
+      .filter(player => player.team === team1)
+      .map(player => player.name);
+
+    if (!validTeam1Players.includes(impactPlayer1.player)) {
+      badRequest("Team 1 Impact Player must belong to Team 1's squad.");
+    }
+  }
+
+  // Validate Team 2's actual Impact Player.
+  if (impactPlayer2.player) {
+    const validTeam2Players = savedSquads
+      .filter(player => player.team === team2)
+      .map(player => player.name);
+
+    if (!validTeam2Players.includes(impactPlayer2.player)) {
+      badRequest("Team 2 Impact Player must belong to Team 2's squad.");
+    }
+  }
+
+  // Both actual Impact Players and their statistics are required
+  // when completing a playoff fixture.
+  if (status === "Completed") {
+    for (const [label, result] of [
+      ["Team 1", impactPlayer1],
+      ["Team 2", impactPlayer2]
+    ]) {
+      if (
+        !result.player ||
+        result.runs === null ||
+        result.wickets === null
+      ) {
+        badRequest(
+          `${label}: Enter the actual Impact Player, runs and wickets before completing the playoff match.`
+        );
+      }
+    }
+  }
+}
+      
       const data = {
         matchNumber,
         team1,
@@ -459,6 +670,8 @@ module.exports = async (req, res) => {
         innings1,
         innings2,
         manOfTheMatch,
+        impactPlayer1,
+        impactPlayer2,
         lockWinnerMomPP: false,
         lockScore: false,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
