@@ -452,20 +452,28 @@ async function loadScoringPlayers() {
 
     select.innerHTML = '<option value="">Select player</option>';
 
-    const activePlayers = players.filter(player => player.active);
+    const sortedPlayers = [...players].sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
 
-    activePlayers
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .forEach(player => {
-        const option = document.createElement("option");
-        option.value = player.id;
-        option.textContent = player.name;
-        select.append(option);
-      });
+    sortedPlayers.forEach(player => {
+      const option = document.createElement("option");
 
-    if (!activePlayers.length) {
-      select.innerHTML = '<option value="">No active players found</option>';
+      option.value = player.id;
+      option.textContent = player.active
+        ? player.name
+        : `${player.name} (Inactive)`;
+
+      select.append(option);
+    });
+
+    if (!sortedPlayers.length) {
+      select.innerHTML = '<option value="">No players found</option>';
     }
+
+    $("#scoring-fixture-controls").classList.add("hidden");
+    $("#scoring-fixtures-list").innerHTML =
+      '<p class="muted">Select a player to view scoring details.</p>';
 
   } catch (error) {
     select.innerHTML = '<option value="">Unable to load players</option>';
