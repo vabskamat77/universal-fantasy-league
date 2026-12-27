@@ -1138,6 +1138,19 @@ async function loadFixtures() {
         }
       );
 
+      // Style locked buttons
+if (fixture.lockWinnerMomPP === true) {
+  lockWinnerMomPP.style.backgroundColor = "#222";
+  lockWinnerMomPP.style.color = "#fff";
+  lockWinnerMomPP.style.borderColor = "#222";
+}
+
+if (fixture.lockScore === true) {
+  lockScore.style.backgroundColor = "#222";
+  lockScore.style.color = "#fff";
+  lockScore.style.borderColor = "#222";
+}
+      
       card.append(
         details,
         edit,
