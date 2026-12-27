@@ -924,6 +924,189 @@ $("#save-player-scoring").addEventListener("click", async () => {
   }
 });
 
+
+ // --------------------------------------------------
+ // STANDINGS - LOAD AND CALCULATE
+ // --------------------------------------------------
+
+let standingsData = null;
+
+async function loadStandings() {
+  const content = $("#standings-content");
+  const fixtureSelect = $("#standings-fixture-select");
+
+  content.textContent = "Loading standings...";
+
+  try {
+    standingsData = await api("/api/admin/scoring");
+
+    const completed = standingsData.fixtures
+      .filter(fixture => fixture.status === "Completed")
+      .sort((a, b) =>
+        Number(a.matchNumber) - Number(b.matchNumber)
+      );
+
+    fixtureSelect.innerHTML =
+      '<option value="">Latest completed fixture</option>';
+
+    completed.slice().reverse().forEach(fixture => {
+      const option = document.createElement("option");
+      option.value = fixture.id;
+      option.textContent =
+        `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
+      fixtureSelect.append(option);
+    });
+
+    fixtureSelect.value = "";
+    renderStandings();
+
+  } catch (error) {
+    standingsData = null;
+    content.textContent =
+      `Unable to load standings: ${error.message}`;
+  }
+}
+
+function renderStandings() {
+  const content = $("#standings-content");
+
+  if (!standingsData) return;
+
+  const completed = standingsData.fixtures
+    .filter(fixture => fixture.status === "Completed")
+    .sort((a, b) =>
+      Number(a.matchNumber) - Number(b.matchNumber)
+    );
+
+  const selectedFixtureId = $("#standings-fixture-select").value;
+
+  let includedFixtures = completed;
+
+  if (selectedFixtureId) {
+    const selectedIndex = completed.findIndex(
+      fixture => fixture.id === selectedFixtureId
+    );
+
+    includedFixtures = selectedIndex === -1
+      ? []
+      : completed.slice(0, selectedIndex + 1);
+  }
+
+  const includedFixtureIds = new Set(
+    includedFixtures.map(fixture => fixture.id)
+  );
+
+  const rows = standingsData.players.map(player => {
+    const playerScores = standingsData.scores.filter(score =>
+      score.playerId === player.id &&
+      includedFixtureIds.has(score.matchId)
+    );
+
+    const totalPoints = playerScores.reduce(
+      (sum, score) => sum + Number(score.totalPoints || 0),
+      0
+    );
+
+    const bingo = playerScores.filter(
+      score => score.exactScore === true
+    ).length;
+
+    const mom = playerScores.filter(
+      score => score.momCorrect === true
+    ).length;
+
+    const wins = playerScores.filter(
+      score => score.winnerCorrect === true
+    ).length;
+
+    return {
+      name: player.name,
+      active: player.active,
+      totalPoints,
+      bingo,
+      mom,
+      wins
+    };
+  });
+
+  rows.sort((a, b) =>
+    b.totalPoints - a.totalPoints ||
+    b.bingo - a.bingo ||
+    b.mom - a.mom ||
+    b.wins - a.wins ||
+    a.name.localeCompare(b.name)
+  );
+
+  content.innerHTML = "";
+
+  if (!includedFixtures.length) {
+    content.textContent =
+      "No completed fixtures found for this selection.";
+    return;
+  }
+
+  const heading = document.createElement("p");
+  heading.className = "muted";
+  heading.textContent =
+    `Standings after Match ${
+      includedFixtures[includedFixtures.length - 1].matchNumber
+    }`;
+  content.append(heading);
+
+  const table = document.createElement("table");
+  table.className = "standings-table";
+
+  const thead = document.createElement("thead");
+  const headerRow = document.createElement("tr");
+
+  ["Rank", "Player", "Points", "Bingo", "MOM", "Wins"]
+    .forEach(label => {
+      const th = document.createElement("th");
+      th.textContent = label;
+      headerRow.append(th);
+    });
+
+  thead.append(headerRow);
+
+  const tbody = document.createElement("tbody");
+
+  rows.forEach((player, index) => {
+    const row = document.createElement("tr");
+
+    const values = [
+      index + 1,
+      player.active
+        ? player.name
+        : `${player.name} (Inactive)`,
+      player.totalPoints,
+      player.bingo,
+      player.mom,
+      player.wins
+    ];
+
+    values.forEach((value, columnIndex) => {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+
+      if (columnIndex === 0) {
+        cell.style.fontWeight = "bold";
+      }
+
+      row.append(cell);
+    });
+
+    tbody.append(row);
+  });
+
+  table.append(thead, tbody);
+  content.append(table);
+}
+
+$("#standings-fixture-select").addEventListener("change", () => {
+  renderStandings();
+});
+
+
 // Create the edit form dynamically without changing Admin HTML.
 const playerEditor = createPlayerEditor();
 $("#player-list").parentElement.insertBefore(
