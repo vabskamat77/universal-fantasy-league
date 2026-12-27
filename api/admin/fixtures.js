@@ -292,28 +292,25 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
     impactPlayerCorrect = !!correctImpactPlayer;
 
     if (impactPlayerCorrect) {
-      // Correct Impact Player prediction.
-      impactPlayerPoints += 25;
+  // Correct Impact Player prediction.
+  impactPlayerPoints = 25;
 
-      // 50 or more runs.
-      if (Number(correctImpactPlayer.runs) >= 50) {
-        impactPlayerRunsPoints = 30;
-        impactPlayerPoints += 30;
-      }
-
-      // 3 or more wickets.
-      if (Number(correctImpactPlayer.wickets) >= 3) {
-        impactPlayerWicketsPoints = 30;
-        impactPlayerPoints += 30;
-      }
-
-      // Correct Impact Player must also be the actual MOM.
-      if (predictedImpactPlayer === actualMom) {
-        impactPlayerMomPoints = 50;
-        impactPlayerPoints += 50;
-      }
-    }
+  // 50 or more runs.
+  if (Number(correctImpactPlayer.runs) >= 50) {
+    impactPlayerRunsPoints = 30;
   }
+
+  // 3 or more wickets.
+  if (Number(correctImpactPlayer.wickets) >= 3) {
+    impactPlayerWicketsPoints = 30;
+  }
+
+  // Correct Impact Player must also be the actual MOM.
+  if (predictedImpactPlayer === actualMom) {
+    impactPlayerMomPoints = 50;
+   }
+ }
+}
 
   // ------------------------------------------
   // POWERPLAY MULTIPLIER
@@ -326,13 +323,16 @@ function calculatePlayerScore(prediction, fixture, pointsSettings, existingScore
     : 1;
 
   const totalPoints =
-    (
-      winnerPoints +
-      momPoints +
-      scorePoints +
-      finalBonusPoints +
-      impactPlayerPoints
-    ) * multiplier;
+  (
+    winnerPoints +
+    momPoints +
+    scorePoints +
+    finalBonusPoints +
+    impactPlayerPoints +
+    impactPlayerRunsPoints +
+    impactPlayerWicketsPoints +
+    impactPlayerMomPoints
+  ) * multiplier;
 
   return {
     winnerPoints,
