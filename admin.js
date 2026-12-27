@@ -60,6 +60,10 @@ document.querySelectorAll("[data-tab]").forEach(button => {
 if (button.dataset.tab === "points") {
   await loadPointsSettings();
 }
+
+if (button.dataset.tab === "scoring") {
+  await loadScoringPlayers();
+}
   });
 });
 
@@ -432,6 +436,42 @@ async function loadPlayers() {
   }
 }
 
+// --------------------------------------------------
+// SCORING - LOAD PLAYERS
+// --------------------------------------------------
+
+async function loadScoringPlayers() {
+  const select = $("#scoring-player-select");
+  const message = $("#player-scoring-message");
+
+  select.innerHTML = '<option value="">Loading players...</option>';
+  message.textContent = "";
+
+  try {
+    const { players } = await api("/api/admin/players");
+
+    select.innerHTML = '<option value="">Select player</option>';
+
+    const activePlayers = players.filter(player => player.active);
+
+    activePlayers
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .forEach(player => {
+        const option = document.createElement("option");
+        option.value = player.id;
+        option.textContent = player.name;
+        select.append(option);
+      });
+
+    if (!activePlayers.length) {
+      select.innerHTML = '<option value="">No active players found</option>';
+    }
+
+  } catch (error) {
+    select.innerHTML = '<option value="">Unable to load players</option>';
+    message.textContent = error.message;
+  }
+}
       
 // Create the edit form dynamically without changing Admin HTML.
 const playerEditor = createPlayerEditor();
