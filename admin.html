@@ -57,6 +57,7 @@
       <button type="button" class="admin-tab active" data-tab="players">Players</button>
       <button type="button" class="admin-tab" data-tab="fixtures">Fixtures</button>
       <button type="button" class="admin-tab" data-tab="points">Points</button>
+      <button type="button" class="admin-tab" data-tab="Scoring">Scoring</button>
     </nav>
 
     <!-- PLAYERS -->
@@ -452,6 +453,41 @@
 
 </section>
 
+<!-- SCORING -->
+<section id="tab-scoring" class="admin-tab-panel hidden">
+
+  <h2>Player Scoring</h2>
+  <p class="muted">
+    Review and edit individual player predictions and scores.
+  </p>
+
+  <label for="scoring-player-select">Select player</label>
+  <select id="scoring-player-select">
+    <option value="">Select player</option>
+  </select>
+
+  <div id="scoring-fixture-controls" class="hidden">
+
+    <label for="scoring-fixture-select">Select fixture</label>
+    <select id="scoring-fixture-select">
+      <option value="">Latest 5 fixtures</option>
+    </select>
+
+  </div>
+
+  <div id="scoring-fixtures-list">
+    <p class="muted">Select a player to view scoring details.</p>
+  </div>
+
+  <button type="button" id="save-player-scoring"
+    class="primary-button">
+    Submit Changes
+  </button>
+
+  <p id="player-scoring-message" class="message"></p>
+
+</section>
+    
   </section>
 
   <footer>© Universal Fantasy League</footer>
