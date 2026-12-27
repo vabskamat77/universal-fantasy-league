@@ -480,7 +480,119 @@ async function loadScoringPlayers() {
     message.textContent = error.message;
   }
 }
-      
+
+// --------------------------------------------------
+// SCORING - LOAD PLAYER FIXTURE DATA
+// --------------------------------------------------
+
+let scoringData = null;
+let scoringVisibleFixtures = [];
+
+function getCompletedScoringFixtures() {
+  if (!scoringData) return [];
+
+  return scoringData.fixtures
+    .filter(fixture =>
+      fixture.status === "Completed" &&
+      fixture.winningTeam &&
+      fixture.manOfTheMatch &&
+      fixture.innings1 &&
+      fixture.innings1.runs !== null &&
+      fixture.innings1.runs !== undefined
+    )
+    .sort((a, b) =>
+      Number(a.matchNumber) - Number(b.matchNumber)
+    );
+}
+
+function updateScoringFixtureSelection() {
+  const selectedFixtureId = $("#scoring-fixture-select").value;
+  const completed = getCompletedScoringFixtures();
+
+  if (!selectedFixtureId) {
+    scoringVisibleFixtures = completed.slice(-5).reverse();
+  } else {
+    const selectedIndex = completed.findIndex(
+      fixture => fixture.id === selectedFixtureId
+    );
+
+    scoringVisibleFixtures = selectedIndex === -1
+      ? []
+      : completed
+          .slice(Math.max(0, selectedIndex - 4), selectedIndex + 1)
+          .reverse();
+  }
+
+  const list = $("#scoring-fixtures-list");
+
+  if (!scoringVisibleFixtures.length) {
+    list.innerHTML =
+      '<p class="muted">No completed fixtures with complete results found.</p>';
+    return;
+  }
+
+  list.innerHTML =
+    '<p class="muted">Fixture data loaded. Scoring details will appear here in the next step.</p>';
+}
+
+async function loadPlayerScoringData(playerId) {
+  const message = $("#player-scoring-message");
+  const controls = $("#scoring-fixture-controls");
+  const list = $("#scoring-fixtures-list");
+  const fixtureSelect = $("#scoring-fixture-select");
+
+  message.textContent = "";
+  message.className = "message";
+  list.textContent = "Loading scoring data...";
+
+  controls.classList.add("hidden");
+  scoringData = null;
+  scoringVisibleFixtures = [];
+
+  if (!playerId) {
+    list.innerHTML =
+      '<p class="muted">Select a player to view scoring details.</p>';
+    return;
+  }
+
+  try {
+    scoringData = await api("/api/admin/scoring");
+
+    const completed = getCompletedScoringFixtures();
+
+    fixtureSelect.innerHTML =
+      '<option value="">Latest 5 fixtures</option>';
+
+    completed.slice().reverse().forEach(fixture => {
+      const option = document.createElement("option");
+      option.value = fixture.id;
+      option.textContent =
+        `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
+
+      fixtureSelect.append(option);
+    });
+
+    controls.classList.remove("hidden");
+
+    fixtureSelect.value = "";
+    updateScoringFixtureSelection();
+
+  } catch (error) {
+    scoringData = null;
+    list.textContent = "Unable to load scoring data.";
+    message.textContent = error.message;
+    message.className = "message";
+  }
+}
+
+$("#scoring-player-select").addEventListener("change", event => {
+  loadPlayerScoringData(event.target.value);
+});
+
+$("#scoring-fixture-select").addEventListener("change", () => {
+  updateScoringFixtureSelection();
+});
+
 // Create the edit form dynamically without changing Admin HTML.
 const playerEditor = createPlayerEditor();
 $("#player-list").parentElement.insertBefore(
