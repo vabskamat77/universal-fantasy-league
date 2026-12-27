@@ -618,10 +618,24 @@ function renderScoringFixtures() {
 
     const result = document.createElement("p");
     result.className = "muted";
-    result.textContent =
-      `Actual result: Winner: ${fixture.winningTeam} · ` +
-      `MOM: ${fixture.manOfTheMatch} · ` +
-      `1st innings: ${fixture.innings1.runs} runs`;
+   const isPlayoffMatch =
+  Number(fixture.matchNumber) >= 71 &&
+  Number(fixture.matchNumber) <= 74;
+
+const actualImpactPlayers = isPlayoffMatch
+  ? ` · Impact Players: ${
+      fixture.impactPlayer1?.player || "—"
+    } (${fixture.impactPlayer1?.runs ?? "—"} runs, ${
+      fixture.impactPlayer1?.wickets ?? "—"
+    } wickets); ${
+      fixture.impactPlayer2?.player || "—"
+    } (${fixture.impactPlayer2?.runs ?? "—"} runs, ${
+      fixture.impactPlayer2?.wickets ?? "—"
+    } wickets)`
+  : "";
+
+result.textContent =
+  `Winner: ${fixture.winningTeam || "—"} · MOM: ${fixture.manOfTheMatch || "—"} · 1st Innings: ${fixture.innings1?.runs ?? "—"}${actualImpactPlayers}`;
 
     const predictionHeading = document.createElement("h4");
     predictionHeading.textContent = "Player Predictions";
@@ -640,6 +654,16 @@ function renderScoringFixtures() {
       "mom"
     );
 
+    const impactPlayer = Number(fixture.matchNumber) >= 71 &&
+  Number(fixture.matchNumber) <= 74
+  ? createScoringField(
+      "Predicted Impact Player",
+      "text",
+      prediction.impactPlayer || "",
+      "impactPlayer"
+    )
+  : null;
+    
     const predictedScore = createScoringField(
       "Predicted 1st innings score",
       "number",
@@ -656,11 +680,16 @@ function renderScoringFixtures() {
 
     const points = document.createElement("div");
 
-    [
-      ["Winner", "winnerPoints"],
-      ["MOM", "momPoints"],
-      ["Score", "scorePoints"],
-      ["Perfect Prediction Bonus", "bonusPoints"]
+  [
+  ["Winner", "winnerPoints"],
+  ["MOM", "momPoints"],
+  ["Score", "scorePoints"],
+  ["Impact Player Correct", "impactPlayerPoints"],
+  ["Impact Player 50+ Runs", "impactPlayerRunsPoints"],
+  ["Impact Player 3+ Wickets", "impactPlayerWicketsPoints"],
+  ["Impact Player also MOM", "impactPlayerMomPoints"],
+  ["Perfect Prediction Bonus", "bonusPoints"]
+]
     ].forEach(([label, key]) => {
       const row = document.createElement("p");
       row.textContent = `${label}: ${score[key] ?? 0}`;
@@ -706,6 +735,7 @@ function renderScoringFixtures() {
       predictionHeading,
       winner,
       mom,
+      ...(impactPlayer ? [impactPlayer] : []),
       predictedScore,
       powerplay,
       pointsHeading,
@@ -801,16 +831,17 @@ function getScoringCardChanges(card) {
     card.querySelector(`[data-scoring-field="${field}"]`).value.trim();
 
   const newPrediction = {
-    winner: getValue("winner"),
-    mom: getValue("mom"),
-    score: getValue("score")
-  };
-
+  winner: getValue("winner"),
+  mom: getValue("mom"),
+  impactPlayer: getValue("impactPlayer"),
+  score: getValue("score")
+};
   const oldPrediction = {
-    winner: prediction.winner || "",
-    mom: prediction.mom || "",
-    score: prediction.score == null ? "" : String(prediction.score)
-  };
+  winner: prediction.winner || "",
+  mom: prediction.mom || "",
+  impactPlayer: prediction.impactPlayer || "",
+  score: prediction.score ?? ""
+};
 
   const overrides = {};
   const oldOverrides = score.manualOverrides || {};
