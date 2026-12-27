@@ -589,37 +589,38 @@
 
 <!-- SCORING -->
 <section id="tab-predictions" class="admin-tab-panel hidden">
-
-  <h2>Player Scoring</h2>
+  <h2>Predictions</h2>
   <p class="muted">
-    Review and edit individual player predictions and scores.
+    View and edit an individual player's predictions for a completed match.
   </p>
 
-  <label for="scoring-player-select">Select player</label>
-  <select id="scoring-player-select">
-    <option value="">Select player</option>
-  </select>
-
-  <div id="scoring-fixture-controls" class="hidden">
-
-    <label for="scoring-fixture-select">Select fixture</label>
-    <select id="scoring-fixture-select">
-      <option value="">Latest 5 fixtures</option>
+  <div class="admin-form">
+    <label for="scoring-player-select">Select Player</label>
+    <select id="scoring-player-select">
+      <option value="">Select player</option>
     </select>
 
+    <label for="scoring-fixture-select">Select Match</label>
+    <select id="scoring-fixture-select" disabled>
+      <option value="">Select match</option>
+    </select>
   </div>
 
   <div id="scoring-fixtures-list">
-    <p class="muted">Select a player to view scoring details.</p>
+    <p class="muted">Select a player and match to view predictions.</p>
   </div>
 
-  <button type="button" id="save-player-scoring"
-    class="primary-button">
-    Submit Changes
-  </button>
+  <div id="prediction-edit-actions" class="hidden">
+    <button type="button" id="edit-player-predictions" class="quiet-button">
+      Edit
+    </button>
+
+    <button type="button" id="calculate-player-score" class="primary-button" disabled>
+      Calculate Score
+    </button>
+  </div>
 
   <p id="player-scoring-message" class="message"></p>
-
 </section>
 
 <!-- STANDINGS -->
