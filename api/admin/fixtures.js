@@ -372,6 +372,26 @@ async function recalculateFixtureScores(db, fixtureId, fixture) {
     return;
   }
 
+if (isPlayoffMatch(fixture)) {
+  const impactPlayerResults = [
+    fixture.impactPlayer1,
+    fixture.impactPlayer2
+  ];
+
+  const completeImpactPlayerResults = impactPlayerResults.every(result =>
+    result &&
+    result.player &&
+    result.runs !== null &&
+    result.runs !== undefined &&
+    result.wickets !== null &&
+    result.wickets !== undefined
+  );
+
+  if (!completeImpactPlayerResults) {
+    return;
+  }
+}
+  
   const [
     playersSnapshot,
     predictionsSnapshot,
