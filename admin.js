@@ -689,7 +689,7 @@ result.textContent =
   ["Impact Player 3+ Wickets", "impactPlayerWicketsPoints"],
   ["Impact Player also MOM", "impactPlayerMomPoints"],
   ["Perfect Prediction Bonus", "bonusPoints"]
-]
+
     ].forEach(([label, key]) => {
       const row = document.createElement("p");
       row.textContent = `${label}: ${score[key] ?? 0}`;
