@@ -134,8 +134,19 @@
           <h3 id="fixture-form-title">Add Match</h3>
           <input type="hidden" id="fixture-id">
 
-          <label for="match-number">Match number</label>
-          <input id="match-number" type="number" min="1" required>
+<label for="match-number">Match number (1–74)</label>
+<input
+  id="match-number"
+  type="number"
+  min="1"
+  max="74"
+  step="1"
+  required
+>
+<p class="muted">
+  Matches 1–70 are League Games. Matches 71–74 are Play-offs.
+  Each match number can be scheduled only once.
+</p>
 
           <label for="match-team1">Team 1</label>
           <select id="match-team1" required>
