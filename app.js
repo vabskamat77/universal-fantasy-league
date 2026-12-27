@@ -32,6 +32,8 @@ let currentFixture = null;
 let winnerLocked = true;
 let momLocked = true;
 let powerplayLocked = true;
+let powerplayAvailable = true;
+let powerplayRemaining = 5;
 
 let adminWinnerMomPPLocked = false;
 let adminScoreLocked = false;
@@ -642,6 +644,8 @@ async function loadPowerplayPrediction(fixture) {
     );
 
     const result = await response.json();
+    powerplayAvailable = result.powerplayAvailable === true;
+    powerplayRemaining = Number(result.powerplayRemaining ?? 0);
     adminWinnerMomPPLocked = result.lockWinnerMomPP === true;
     adminScoreLocked = result.lockScore === true;
     powerplayLocked =
@@ -661,11 +665,22 @@ async function loadPowerplayPrediction(fixture) {
   result.powerplay !== null && result.powerplay !== undefined
 );
 
-   if (!powerplayLocked) {
+if (powerplayLocked) {
+  powerplayInput.disabled = true;
+  saveButton.disabled = true;
+  saveButton.textContent = "Locked";
+
+} else if (!powerplayAvailable) {
+  powerplayInput.disabled = true;
+  saveButton.disabled = true;
+  saveButton.textContent = "Unavailable";
+
+  document.querySelector("#prediction-message").textContent =
+    "You have already used all five Powerplays. Powerplay is unavailable for this match.";
+
+} else {
   powerplayInput.disabled = false;
   saveButton.disabled = false;
-} else {
-  saveButton.textContent = "Locked";
 }
 
   } catch (error) {
@@ -685,7 +700,11 @@ async function savePowerplayPrediction() {
       "Powerplay predictions are locked because the match has started.";
     return;
   }
-
+if (!powerplayAvailable && powerplayInput.checked) {
+  predictionMessage.textContent =
+    "You have already used all five Powerplays.";
+  return;
+}
   const powerplay = powerplayInput.checked;
 
   saveButton.disabled = true;
