@@ -15,6 +15,7 @@ async function requireAdmin(req, admin) {
 }
 
 const DEFAULT_SETTINGS = {
+  // League scoring (Matches 1–70)
   winnerCorrect: 20,
   winnerIncorrect: -10,
   winnerNoPrediction: -10,
@@ -30,10 +31,35 @@ const DEFAULT_SETTINGS = {
   scoreOutside: 0,
   scoreNoPrediction: 0,
 
-  powerplayLimit: 5,
-  powerplayMultiplier: 2,
+  perfectPredictionBonus: 250,
 
-  perfectPredictionBonus: 250
+  // Playoff scoring (Matches 71–74)
+  playoffWinnerCorrect: 40,
+  playoffWinnerIncorrect: -20,
+  playoffWinnerNoPrediction: -20,
+
+  playoffMomCorrect: 100,
+  playoffMomIncorrect: 0,
+  playoffMomNoPrediction: 0,
+
+  playoffScoreExact: 100,
+  playoffScoreRange5: 40,
+  playoffScoreRange10: 20,
+  playoffScoreRange15: 10,
+  playoffScoreOutside: 0,
+  playoffScoreNoPrediction: 0,
+
+  playoffPerfectPredictionBonus: 250,
+
+  // Playoff Impact Player scoring
+  playoffImpactPlayerCorrect: 25,
+  playoffImpactPlayerRuns: 30,
+  playoffImpactPlayerWickets: 30,
+  playoffImpactPlayerMom: 50,
+
+  // Powerplay settings (shared by League and Playoffs)
+  powerplayLimit: 5,
+  powerplayMultiplier: 2
 };
 
 const SETTINGS_COLLECTION = "leagueSettings";
