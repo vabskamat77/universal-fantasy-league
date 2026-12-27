@@ -16,6 +16,11 @@ function getMatchTimestampIST(date, time) {
   return Date.UTC(year, month - 1, day, hours - 5, minutes - 30);
 }
 
+function isPlayoffMatch(fixture) {
+  const matchNumber = Number(fixture.matchNumber);
+  return matchNumber >= 71 && matchNumber <= 74;
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", process.env.ALLOWED_ORIGIN || "*");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
@@ -92,6 +97,7 @@ return res.status(200).json({
   matchId,
   winner: prediction.winner || null,
   mom: prediction.mom || null,
+  impactPlayer: prediction.impactPlayer || null,
   score: Number.isInteger(prediction.score) ? prediction.score : null,
   powerplay: typeof prediction.powerplay === "boolean"
     ? prediction.powerplay
@@ -108,6 +114,7 @@ const body = req.body || {};
 const includesWinnerMomPP =
   Object.prototype.hasOwnProperty.call(body, "winner") ||
   Object.prototype.hasOwnProperty.call(body, "mom") ||
+  Object.prototype.hasOwnProperty.call(body, "impactPlayer") ||
   Object.prototype.hasOwnProperty.call(body, "powerplay");
 
 const includesScore =
@@ -150,6 +157,7 @@ const updates = {};
 const includesLockedPrediction =
   Object.prototype.hasOwnProperty.call(body, "winner") ||
   Object.prototype.hasOwnProperty.call(body, "mom") ||
+  Object.prototype.hasOwnProperty.call(body, "impactPlayer") ||
   Object.prototype.hasOwnProperty.call(body, "powerplay");
 
     if (includesLockedPrediction) {
@@ -210,6 +218,40 @@ const includesLockedPrediction =
       updates.mom = mom;
     }
 
+    // IMPACT PLAYER PREDICTION (PLAYOFFS ONLY)
+if (Object.prototype.hasOwnProperty.call(body, "impactPlayer")) {
+  if (!isPlayoffMatch(fixture)) {
+    return res.status(400).json({
+      error: "Impact Player predictions are only available for playoff matches."
+    });
+  }
+
+  const impactPlayer = String(body.impactPlayer || "").trim();
+
+  if (!impactPlayer) {
+    return res.status(400).json({
+      error: "Please select an Impact Player."
+    });
+  }
+
+  const squadSnapshot = await db
+    .collection("teamSquads")
+    .where("team", "in", [fixture.team1, fixture.team2])
+    .get();
+
+  const validPlayers = squadSnapshot.docs.map(doc =>
+    String(doc.data().name || "").trim()
+  );
+
+  if (!validPlayers.includes(impactPlayer)) {
+    return res.status(400).json({
+      error: "Select an Impact Player from one of the two match squads."
+    });
+  }
+
+  updates.impactPlayer = impactPlayer;
+}
+    
   if (Object.prototype.hasOwnProperty.call(body, "powerplay")) {
   if (typeof body.powerplay !== "boolean") {
     return res.status(400).json({
@@ -259,6 +301,10 @@ const includesLockedPrediction =
       response.mom = updates.mom;
     }
 
+    if (Object.prototype.hasOwnProperty.call(updates, "impactPlayer")) {
+  response.impactPlayer = updates.impactPlayer;
+    }
+    
     if (Object.prototype.hasOwnProperty.call(updates, "score")) {
       response.score = updates.score;
     }
