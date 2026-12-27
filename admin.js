@@ -61,7 +61,7 @@ if (button.dataset.tab === "points") {
   await loadPointsSettings();
 }
 
-if (button.dataset.tab === "scoring") {
+if (button.dataset.tab === "predictions") {
   await loadScoringPlayers();
 }
 
