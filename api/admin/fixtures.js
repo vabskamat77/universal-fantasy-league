@@ -723,7 +723,8 @@ data.innings1 = {
         ? "Unable to complete fixture request."
         : error.message
     });
-    module.exports.calculatePlayerScore = calculatePlayerScore;
-module.exports.recalculateFixtureScores = recalculateFixtureScores;
   }
 };
+// Export scoring functions for use by the Points API.
+module.exports.calculatePlayerScore = calculatePlayerScore;
+module.exports.recalculateFixtureScores = recalculateFixtureScores;
