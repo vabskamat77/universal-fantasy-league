@@ -664,6 +664,12 @@ if (!isPlayoffMatch({ matchNumber })) {
 
       const existingData = existing.data();
 
+      // Preserve historical 1st innings fields that are no longer edited.
+data.innings1 = {
+  ...(existingData.innings1 || {}),
+  ...data.innings1
+};
+    
       data.lockWinnerMomPP =
         existingData.lockWinnerMomPP === true;
 
