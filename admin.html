@@ -58,6 +58,7 @@
       <button type="button" class="admin-tab" data-tab="fixtures">Fixtures</button>
       <button type="button" class="admin-tab" data-tab="points">Points</button>
       <button type="button" class="admin-tab" data-tab="predictions">Predictions</button>
+      <button type="button" class="admin-tab" data-tab="season-predictions">Season Predictions</button>
       <button type="button" class="admin-tab" data-tab="standings">Standings</button>
     </nav>
 
@@ -253,7 +254,6 @@
 
 </div>
  
-
           <button class="primary-button" type="submit"
             id="save-fixture-button">Save Match</button>
 
@@ -264,8 +264,7 @@
 
         </form>
       </section>
-
-     
+  
 <!-- TEAM NAMES PANEL -->
 <section id="fixture-tab-teams" class="fixture-tab-panel hidden">
 
@@ -428,7 +427,51 @@
 
     </section>      
    
+<!-- SEASON PREDICTIONS -->
+<section id="tab-season-predictions"
+  class="admin-tab-panel hidden">
 
+  <h2>Season Predictions</h2>
+  <p class="muted">
+    Manage the submission locks for initial and revised season predictions.
+    Locking one stage does not automatically lock the other.
+  </p>
+
+  <div class="scoring-section">
+    <h3>Manual Submission Locks</h3>
+
+    <p class="muted">
+      Administrators control when P1 and R1 submissions close.
+      These locks do not activate automatically based on match numbers.
+    </p>
+
+    <div class="scoring-grid scoring-grid-two">
+
+      <div class="scoring-card">
+        <h4>P1 — Initial Predictions</h4>
+        <p id="season-p1-lock-status">Loading status...</p>
+        <button type="button" id="season-p1-lock-button"
+          class="primary-button" disabled>
+          Loading...
+        </button>
+      </div>
+
+      <div class="scoring-card">
+        <h4>R1 — Revised Predictions</h4>
+        <p id="season-r1-lock-status">Loading status...</p>
+        <button type="button" id="season-r1-lock-button"
+          class="primary-button" disabled>
+          Loading...
+        </button>
+      </div>
+
+    </div>
+
+    <p id="season-lock-message" class="message"></p>
+  </div>
+
+</section>
+    
 <!-- POINTS -->
 <section id="tab-points" class="admin-tab-panel hidden">
 
@@ -605,40 +648,6 @@
         season predictions. P1 is used as the baseline for revision penalties.
         Only R1 earns prediction points.
       </p>
-<div class="scoring-card">
-  <h4>Manual Submission Locks</h4>
-  <p class="muted">
-    Administrators control when P1 and R1 submissions close.
-    These locks do not activate automatically.
-  </p>
-
-  <div class="scoring-grid scoring-grid-two">
-    <div>
-      <h4>P1 — Initial Predictions</h4>
-      <p id="season-p1-lock-status">Loading status...</p>
-      <button type="button" id="season-p1-lock-button"
-        class="primary-button" disabled>
-        Loading...
-      </button>
-    </div>
-
-    <div>
-      <h4>R1 — Revised Predictions</h4>
-      <p id="season-r1-lock-status">Loading status...</p>
-      <button type="button" id="season-r1-lock-button"
-        class="primary-button" disabled>
-        Loading...
-      </button>
-    </div>
-  </div>
-
-  <p id="season-lock-message" class="message"></p>
-</div>
-      <div class="scoring-grid scoring-grid-two">
-
-        <div class="scoring-card">
-          <h4>Submission Lock Settings</h4>
-
           <label>P1 Lock Match
             <input id="season-p1-lock-match" type="number"
               min="1" max="74" step="1" value="1" readonly required>
