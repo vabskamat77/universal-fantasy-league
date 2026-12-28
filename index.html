@@ -95,160 +95,115 @@
         </button>
       </nav>
 
-      <!-- MAIN PAGE -->
-      <section id="player-tab-main" class="player-tab-panel">
+  
+<!-- MAIN PAGE -->
+<section id="player-tab-main" class="player-tab-panel">
 
-        <article class="panel match-card">
+  <article class="panel match-card">
 
-          <p class="eyebrow">UPCOMING MATCH</p>
-
-          <h3 id="match-title">Loading upcoming match...</h3>
-
-          <p id="match-details" class="muted">
-            Please wait while match details are loaded.
-          </p>
-
-<div class="future-matches-controls">
-  <button
-    type="button"
-    id="future-matches-button"
-    class="quiet-button"
-  >
-    Future Matches
-  </button>
-
-  <div id="future-matches-dropdown" class="hidden">
-    <label for="future-match-select">
-      Select a future match
-    </label>
-
-    <select id="future-match-select">
-      <option value="">Select match</option>
-    </select>
-  </div>
-</div>
-          
-          <div id="match-time-display" class="match-time-display">
-            <p>
-              Match time:
-              <strong id="match-ist-time">--:-- IST</strong>
-            </p>
-            <p id="match-local-time" class="muted">
-              Local time: --
-            </p>
-          </div>
-
-          <p id="match-message" class="message" role="status"></p>
-
-          <div id="prediction-section" class="prediction-section">
-
-            <h3>Match Predictions</h3>
-
-           
-<form id="prediction-form">
-
-  <div class="prediction-item">
-    <div class="prediction-heading-row">
-      <label for="prediction-winner">Match Winner</label>
-      <span id="saved-winner" class="saved-prediction"></span>
-    </div>
-
-    <select id="prediction-winner">
-      <option value="">Select winning team</option>
-    </select>
-
-    <button type="button" id="save-winner" class="primary-button">
-      Submit
-    </button>
-  </div>
-
-  <div class="form-divider"></div>
-
-  <div class="prediction-item">
-    <div class="prediction-heading-row">
-      <label for="prediction-mom">Man of the Match</label>
-      <span id="saved-mom" class="saved-prediction"></span>
-    </div>
-
-    <select id="prediction-mom">
-      <option value="">Select player</option>
-    </select>
-
-    <button type="button" id="save-mom" class="primary-button">
-      Submit
-    </button>
-  </div>
-
-
-  <div id="impact-player-section" class="hidden">
-    <div class="form-divider"></div>
-
-    <div class="prediction-item">
-      <div class="prediction-heading-row">
-        <label for="prediction-impact-player">Impact Player</label>
-        <span id="saved-impact-player" class="saved-prediction"></span>
+    <div class="player-match-header">
+      <div>
+        <p class="eyebrow">UPCOMING MATCH</p>
+        <h3 id="match-title">Loading upcoming match...</h3>
+        <p id="match-details" class="muted">
+          Please wait while match details are loaded.
+        </p>
       </div>
 
-      <select id="prediction-impact-player">
-        <option value="">Select Impact Player</option>
-      </select>
-
-      <button type="button" id="save-impact-player" class="primary-button">
-        Submit
-      </button>
-    </div>
-  </div>
-
-
-  
-  <div class="form-divider"></div>
-
-  <div class="prediction-item">
-    <div class="prediction-heading-row">
-      <label for="prediction-score">1st Innings Score</label>
-      <span id="saved-score" class="saved-prediction"></span>
+      <div id="match-time-display" class="match-time-display">
+        <p>Match time: <strong id="match-ist-time">--:-- IST</strong></p>
+        <p id="match-local-time" class="muted">Local time: --</p>
+      </div>
     </div>
 
-    <input
-      type="number"
-      id="prediction-score"
-      min="0"
-      max="999"
-      placeholder="Enter predicted runs"
-    >
+    <div id="prediction-section" class="prediction-section">
 
-    <button type="button" id="save-score" class="primary-button">
-      Submit
-    </button>
-  </div>
+      <h3>Match Predictions</h3>
 
-  <div class="form-divider"></div>
+      <form id="prediction-form">
 
-  <div class="prediction-item">
-    <div class="prediction-heading-row">
-      <label for="prediction-powerplay">Powerplay</label>
-      <span id="saved-powerplay" class="saved-prediction"></span>
-    </div>
+        <div class="prediction-item">
+          <label for="prediction-winner">Match Winner</label>
+          <select id="prediction-winner">
+            <option value="">Select winning team</option>
+          </select>
+          <span id="saved-winner" class="saved-prediction"></span>
+          <button type="button" id="save-winner" class="primary-button">Submit</button>
+        </div>
 
-    <label class="checkbox-label powerplay-checkbox" for="prediction-powerplay">
-      <input type="checkbox" id="prediction-powerplay">
-      <span>Yes</span>
-    </label>
+        <div class="prediction-item">
+          <label for="prediction-mom">Man of the Match</label>
+          <select id="prediction-mom">
+            <option value="">Select player</option>
+          </select>
+          <span id="saved-mom" class="saved-prediction"></span>
+          <button type="button" id="save-mom" class="primary-button">Submit</button>
+        </div>
 
-    <button type="button" id="save-powerplay" class="primary-button">
-      Submit
-    </button>
-  </div>
-
-  <p id="prediction-message" class="message" role="status"></p>
-
-</form>
- 
+        <div id="impact-player-section" class="hidden">
+          <div class="prediction-item">
+            <label for="prediction-impact-player">Impact Player</label>
+            <select id="prediction-impact-player">
+              <option value="">Select Impact Player</option>
+            </select>
+            <span id="saved-impact-player" class="saved-prediction"></span>
+            <button type="button" id="save-impact-player" class="primary-button">Submit</button>
           </div>
+        </div>
 
-        </article>
+        <div class="prediction-item">
+          <label for="prediction-score">1st Innings Score</label>
+          <input type="number" id="prediction-score" min="0" max="999"
+            placeholder="Enter predicted runs">
+          <span id="saved-score" class="saved-prediction"></span>
+          <button type="button" id="save-score" class="primary-button">Submit</button>
+        </div>
 
-      </section>
+        <div class="prediction-item">
+          <label for="prediction-powerplay">Powerplay</label>
+          <label class="checkbox-label powerplay-checkbox" for="prediction-powerplay">
+            <input type="checkbox" id="prediction-powerplay">
+            <span>Yes</span>
+          </label>
+          <span id="saved-powerplay" class="saved-prediction"></span>
+          <button type="button" id="save-powerplay" class="primary-button">Submit</button>
+        </div>
+
+        <p id="prediction-message" class="message" role="status"></p>
+
+      </form>
+    </div>
+
+    <!-- BOTTOM COMMENTS AND FUTURE MATCHES -->
+    <div class="player-bottom-section">
+
+      <div class="player-comments">
+        <h4>Comments</h4>
+        <p id="match-message" class="message" role="status"></p>
+        <p id="player-comment-message" class="message" role="status"></p>
+      </div>
+
+      <div class="player-future-matches">
+        <h4>Predict Other Matches</h4>
+
+        <button type="button" id="future-matches-button" class="quiet-button">
+          Future Matches
+        </button>
+
+        <div id="future-matches-dropdown" class="hidden">
+          <label for="future-match-select">Select a future match</label>
+          <select id="future-match-select">
+            <option value="">Select match</option>
+          </select>
+        </div>
+      </div>
+
+    </div>
+
+  </article>
+
+</section>
+
 
       <!-- PAST RESULTS -->
       <section id="player-tab-results" class="player-tab-panel hidden">
