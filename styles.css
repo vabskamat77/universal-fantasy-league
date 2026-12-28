@@ -650,3 +650,110 @@ select optgroup {
     font-size: 12px;
   }
 }
+
+/* --------------------------------
+   PLAYER PORTAL – COMPACT SEASON PREDICTIONS
+-------------------------------- */
+
+#player-tab-season-predictions > article > h3 {
+  margin: 6px 0 5px;
+  color: var(--navy);
+  font-size: 22px;
+}
+
+#player-tab-season-predictions > article > .muted {
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.season-prediction-stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  padding: 15px;
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8f9fc;
+}
+
+.season-prediction-stage > h3,
+.season-prediction-stage > p,
+.season-prediction-stage > button,
+.season-prediction-stage > div {
+  grid-column: 1 / -1;
+}
+
+.season-prediction-stage > h3 {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 7px;
+  background: #eef2f8;
+  color: var(--navy);
+  font-size: 17px;
+}
+
+.season-prediction-stage > p.muted {
+  font-size: 12px;
+  margin: 0;
+}
+
+.season-prediction-stage > .saved-prediction {
+  justify-self: start;
+  min-height: 30px;
+  min-width: 0;
+  font-size: 13px;
+  padding: 5px 10px;
+}
+
+.season-prediction-stage > .prediction-item {
+  padding: 9px 11px;
+  gap: 6px;
+  border-radius: 8px;
+}
+
+.season-prediction-stage > .prediction-item > label:first-child {
+  font-size: 13px;
+}
+
+.season-prediction-stage > .prediction-item select {
+  min-height: 39px;
+  padding: 8px 34px 8px 10px;
+  font-size: 13px;
+}
+
+.season-prediction-stage > button.primary-button {
+  margin-top: 3px;
+  padding: 11px 15px;
+  font-size: 13px;
+}
+
+.season-prediction-stage .empty-state {
+  margin: 0;
+  padding: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#player-tab-season-predictions hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 18px 0;
+}
+
+#season-predictions-message {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 540px) {
+  .season-prediction-stage {
+    grid-template-columns: 1fr;
+    padding: 11px;
+    gap: 9px;
+  }
+
+  .season-prediction-stage > .prediction-item {
+    padding: 9px;
+  }
+}
