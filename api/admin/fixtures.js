@@ -24,33 +24,16 @@ function cleanInnings(value) {
   const innings = value || {};
 
   const runs = innings.runs === "" || innings.runs == null
-    ? null : Number(innings.runs);
-
-  const wickets = innings.wickets === "" || innings.wickets == null
-    ? null : Number(innings.wickets);
+    ? null
+    : Number(innings.runs);
 
   if (runs !== null && (!Number.isInteger(runs) || runs < 0)) {
     badRequest("Invalid innings runs.");
   }
 
-  if (
-    wickets !== null &&
-    (!Number.isInteger(wickets) || wickets < 0 || wickets > 10)
-  ) {
-    badRequest("Invalid innings wickets.");
-  }
-
-  const overs = String(innings.overs || "").trim();
-
-  if (overs && !/^\d{1,2}(\.\d{1,2})?$/.test(overs)) {
-    badRequest("Enter overs in a valid format, e.g. 19.4.");
-  }
-
   return {
     team: String(innings.team || "").trim(),
-    runs,
-    wickets,
-    overs
+    runs
   };
 }
 
@@ -553,22 +536,11 @@ if (duplicateFixture) {
         badRequest("Winning team must be one of the two match teams.");
       }
 
-      const innings1 = cleanInnings(body.innings1);
-      const innings2 = cleanInnings(body.innings2);
+     const innings1 = cleanInnings(body.innings1);
 
-      for (const innings of [innings1, innings2]) {
-        if (innings.team && ![team1, team2].includes(innings.team)) {
-          badRequest("Innings team must be one of the match teams.");
-        }
-      }
-
-      if (
-        innings1.team &&
-        innings2.team &&
-        innings1.team === innings2.team
-      ) {
-        badRequest("The two innings must have different batting teams.");
-      }
+if (innings1.team && ![team1, team2].includes(innings1.team)) {
+  badRequest("Innings team must be one of the match teams.");
+}
 
       const manOfTheMatch = String(body.manOfTheMatch || "").trim();
 
@@ -643,25 +615,22 @@ if (!isPlayoffMatch({ matchNumber })) {
 }
       
       const data = {
-        matchNumber,
-        team1,
-        team2,
-        date,
-        startTime,
-        venue,
-        status,
-        winningTeam,
-        resultDescription: String(body.resultDescription || "").trim(),
-        innings1,
-        innings2,
-        manOfTheMatch,
-        impactPlayer1,
-        impactPlayer2,
-        lockWinnerMomPP: false,
-        lockScore: false,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      };
-
+  matchNumber,
+  team1,
+  team2,
+  date,
+  startTime,
+  venue,
+  status,
+  winningTeam,
+  innings1,
+  manOfTheMatch,
+  impactPlayer1,
+  impactPlayer2,
+  lockWinnerMomPP: false,
+  lockScore: false,
+  updatedAt: admin.firestore.FieldValue.serverTimestamp()
+};
       // CREATE FIXTURE
       if (req.method === "POST") {
         const ref = await collection.add({
