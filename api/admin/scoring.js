@@ -483,14 +483,13 @@ module.exports = async (req, res) => {
           updatedAt: timestamp
         }, { merge: true });
 
-        transaction.set(scoreRef, {
+       transaction.set(scoreRef, {
   playerId,
-  matchId: fixtureId,
+  matchId,
   ...calculated,
   manualOverrides: admin.firestore.FieldValue.delete(),
   updatedAt: admin.firestore.FieldValue.serverTimestamp()
 }, { merge: true });
-
         return {
           prediction,
           score: calculated
