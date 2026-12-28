@@ -1015,6 +1015,12 @@ function renderStandings() {
       includedFixtureIds.has(score.matchId)
     );
 
+const powerplaysUsed = standingsData.predictions.filter(prediction =>
+  prediction.playerId === player.id &&
+  includedFixtureIds.has(prediction.matchId) &&
+  prediction.powerplay === true
+).length;
+    
     const totalPoints = playerScores.reduce(
       (sum, score) => sum + Number(score.totalPoints || 0),
       0
@@ -1038,7 +1044,8 @@ function renderStandings() {
       totalPoints,
       bingo,
       mom,
-      wins
+      wins,
+      powerplaysUsed
     };
   });
 
@@ -1072,7 +1079,7 @@ function renderStandings() {
   const thead = document.createElement("thead");
   const headerRow = document.createElement("tr");
 
-  ["Rank", "Player", "Points", "Bingo", "MOM", "Wins"]
+  ["Rank", "Player", "Points", "Bingo", "MOM", "Wins", "PP"]
     .forEach(label => {
       const th = document.createElement("th");
       th.textContent = label;
@@ -1094,7 +1101,8 @@ function renderStandings() {
       player.totalPoints,
       player.bingo,
       player.mom,
-      player.wins
+      player.wins,
+      player.powerplaysUsed
     ];
 
     values.forEach((value, columnIndex) => {
