@@ -300,45 +300,6 @@ const saveResult = await db.runTransaction(async transaction => {
   };
 });
 
-        const locks = lockDoc.exists ? lockDoc.data() : {};
-        const locked = stage === "p1"
-          ? locks.p1Locked === true
-          : locks.r1Locked === true;
-
-        if (locked) {
-          throw new Error(
-            stage === "p1"
-              ? "P1 submissions are locked by the administrator."
-              : "R1 submissions are locked by the administrator."
-          );
-        }
-
-        const existing = seasonDoc.exists ? seasonDoc.data() : {};
-
-// R1 requires an original P1 submission.
-if (stage === "r1" && !existing.p1) {
-  throw new Error(
-    "Please submit your P1 predictions before submitting R1."
-  );
-}
-
-const prediction = {
-          topFour: cleanTopFour,
-          finalWinner,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        };
-
-        transaction.set(
-          seasonRef,
-          {
-            playerId,
-            [stage]: prediction
-          },
-          { merge: true }
-        );
-
-        return prediction;
-      });
 
     return res.status(200).json({
   message: `${stage.toUpperCase()} prediction saved successfully.`,
