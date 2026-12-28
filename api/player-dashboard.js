@@ -125,55 +125,78 @@ module.exports = async (req, res) => {
       };
     });
 
-    const nextFixture = fixtures
-      .filter(fixture =>
-        fixture.status === "Scheduled" &&
-        fixture.startTimestamp !== null &&
-        fixture.startTimestamp >= now
-      )
-      .sort((a, b) =>
-        a.startTimestamp - b.startTimestamp
-      )[0] || null;
+   const scheduledFixtures = fixtures
+  .filter(fixture =>
+    fixture.status === "Scheduled" &&
+    fixture.startTimestamp !== null &&
+    fixture.startTimestamp >= now
+  )
+  .sort((a, b) =>
+    Number(a.matchNumber) - Number(b.matchNumber)
+  );
 
-    let squads = {
-      team1: [],
-      team2: []
-    };
+function getFixtureSquads(fixture) {
+  const result = {
+    team1: [],
+    team2: []
+  };
 
-    if (nextFixture) {
-      for (const doc of squadsSnapshot.docs) {
-        const squad = doc.data();
+  if (!fixture) {
+    return result;
+  }
 
-        if (squad.team === nextFixture.team1) {
-          squads.team1.push(squad.name);
-        }
+  for (const doc of squadsSnapshot.docs) {
+    const squad = doc.data();
 
-        if (squad.team === nextFixture.team2) {
-          squads.team2.push(squad.name);
-        }
-      }
-
-      squads.team1.sort();
-      squads.team2.sort();
+    if (squad.team === fixture.team1) {
+      result.team1.push(squad.name);
     }
 
-    return res.status(200).json({
-      player: {
-        id: decoded.playerId,
-        name: player.name
-      },
-      nextFixture: nextFixture ? {
-        id: nextFixture.id,
-        matchNumber: nextFixture.matchNumber,
-        team1: nextFixture.team1,
-        team2: nextFixture.team2,
-        date: nextFixture.date,
-        startTime: nextFixture.startTime,
-        venue: nextFixture.venue,
-        startTimestamp: nextFixture.startTimestamp
-      } : null,
-      squads
-    });
+    if (squad.team === fixture.team2) {
+      result.team2.push(squad.name);
+    }
+  }
+
+  result.team1.sort();
+  result.team2.sort();
+
+  return result;
+}
+
+const nextFixture = scheduledFixtures[0] || null;
+
+const fixturesWithSquads = scheduledFixtures.map(fixture => ({
+  id: fixture.id,
+  matchNumber: fixture.matchNumber,
+  team1: fixture.team1,
+  team2: fixture.team2,
+  date: fixture.date,
+  startTime: fixture.startTime,
+  venue: fixture.venue,
+  startTimestamp: fixture.startTimestamp,
+  squads: getFixtureSquads(fixture)
+}));
+
+const squads = getFixtureSquads(nextFixture);
+
+return res.status(200).json({
+  player: {
+    id: decoded.playerId,
+    name: player.name
+  },
+  nextFixture: nextFixture ? {
+    id: nextFixture.id,
+    matchNumber: nextFixture.matchNumber,
+    team1: nextFixture.team1,
+    team2: nextFixture.team2,
+    date: nextFixture.date,
+    startTime: nextFixture.startTime,
+    venue: nextFixture.venue,
+    startTimestamp: nextFixture.startTimestamp
+  } : null,
+  fixtures: fixturesWithSquads,
+  squads
+});
 
   } catch (error) {
     console.error("Player dashboard API error:", error);
