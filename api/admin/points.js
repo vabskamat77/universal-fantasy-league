@@ -1,5 +1,8 @@
 
 const { getAdmin } = require("../_lib/firebaseAdmin");
+const {
+  recalculateFixtureScores
+} = require("./fixtures");
 
 async function requireAdmin(req, admin) {
   const header = req.headers.authorization || "";
@@ -141,6 +144,20 @@ module.exports = async (req, res) => {
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
+// Recalculate all completed fixture scores using the updated settings.
+const fixturesSnapshot = await db
+  .collection("fixtures")
+  .where("status", "==", "Completed")
+  .get();
+
+for (const fixtureDoc of fixturesSnapshot.docs) {
+  await recalculateFixtureScores(
+    db,
+    fixtureDoc.id,
+    fixtureDoc.data()
+  );
+}
+      
       return res.status(200).json({
         message: "Points settings saved successfully.",
         settings
