@@ -497,7 +497,7 @@ if (duplicateFixture) {
       }
 
       if (
-        !["Scheduled", "Completed", "Abandoned", "No Result"].includes(status)
+        !["Planned", "Scheduled", "Completed", "Abandoned", "No Result"].includes(status)
       ) {
         badRequest("Invalid match status.");
       }
