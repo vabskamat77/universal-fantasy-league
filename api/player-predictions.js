@@ -97,7 +97,14 @@ const powerplayUsed = usageDoc.exists
   ? Number(usageDoc.data().usedCount || 0)
   : 0;
 
-const powerplayLimit = 5;
+const settingsDoc = await db
+  .collection("leagueSettings")
+  .doc("points")
+  .get();
+
+const powerplayLimit = settingsDoc.exists
+  ? Number(settingsDoc.data().powerplayLimit ?? 5)
+  : 5;
       const prediction = predictionDoc.exists ? predictionDoc.data() : {};
 
 return res.status(200).json({
@@ -272,14 +279,23 @@ if (Object.prototype.hasOwnProperty.call(body, "impactPlayer")) {
     .get();
 
   const powerplayUsed = usageDoc.exists
-    ? Number(usageDoc.data().usedCount || 0)
-    : 0;
+  ? Number(usageDoc.data().usedCount || 0)
+  : 0;
 
-  if (powerplayUsed >= 5) {
-    return res.status(400).json({
-      error: "You have already used all five Powerplays."
-    });
-  }
+const settingsDoc = await db
+  .collection("leagueSettings")
+  .doc("points")
+  .get();
+
+const powerplayLimit = settingsDoc.exists
+  ? Number(settingsDoc.data().powerplayLimit ?? 5)
+  : 5;
+
+if (powerplayUsed >= powerplayLimit) {
+  return res.status(400).json({
+    error: `You have already used all ${powerplayLimit} Powerplays.`
+  });
+}
 
   updates.powerplay = true;
 }
