@@ -681,21 +681,136 @@ if (!isPlayoffMatch({ matchNumber })) {
         });
       }
 
-      const existingData = existing.data();
+     
+const existingData = existing.data();
 
-      // Preserve historical 1st innings fields that are no longer edited.
+// Preserve historical 1st innings fields that are no longer edited.
 data.innings1 = {
   ...(existingData.innings1 || {}),
   ...data.innings1
 };
-    
-      data.lockWinnerMomPP =
-        existingData.lockWinnerMomPP === true;
 
-      data.lockScore =
-        existingData.lockScore === true;
+const FieldValue = admin.firestore.FieldValue;
 
-      await ref.update(data);
+const savedData = await db.runTransaction(async transaction => {
+  const fixtureSnapshot = await transaction.get(ref);
+
+  if (!fixtureSnapshot.exists) {
+    throw new Error("FIXTURE_NOT_FOUND");
+  }
+
+  const currentData = fixtureSnapshot.data();
+
+  const teamsChanged =
+    String(currentData.team1 || "").trim() !== team1 ||
+    String(currentData.team2 || "").trim() !== team2;
+
+  const shouldResetPredictions =
+    ["Scheduled", "Completed"].includes(currentData.status) &&
+    teamsChanged;
+
+  const updateData = {
+    ...data,
+    lockWinnerMomPP:
+      shouldResetPredictions && currentData.status === "Scheduled"
+        ? false
+        : currentData.lockWinnerMomPP === true,
+    lockScore:
+      shouldResetPredictions && currentData.status === "Scheduled"
+        ? false
+        : currentData.lockScore === true
+  };
+
+  if (shouldResetPredictions) {
+    const predictionsQuery = db
+      .collection("predictions")
+      .where("matchId", "==", id);
+
+    const predictionsSnapshot = await transaction.get(
+      predictionsQuery
+    );
+
+    // Identify players who actually selected Powerplay.
+    const powerplayPlayerIds = [
+      ...new Set(
+        predictionsSnapshot.docs
+          .filter(doc => doc.data().powerplay === true)
+          .map(doc => String(doc.data().playerId || "").trim())
+          .filter(Boolean)
+      )
+    ];
+
+    const usageRefs = powerplayPlayerIds.map(playerId =>
+      db.collection("playerPowerplayUsage").doc(playerId)
+    );
+
+    // Read all usage records before performing any writes.
+    const usageSnapshots = await Promise.all(
+      usageRefs.map(usageRef => transaction.get(usageRef))
+    );
+
+    const usageByPlayer = new Map();
+
+    powerplayPlayerIds.forEach((playerId, index) => {
+      usageByPlayer.set(playerId, {
+        ref: usageRefs[index],
+        snapshot: usageSnapshots[index]
+      });
+    });
+
+    // Clear only the four predictions affected by a team change.
+    for (const predictionDoc of predictionsSnapshot.docs) {
+      transaction.update(predictionDoc.ref, {
+        winner: FieldValue.delete(),
+        mom: FieldValue.delete(),
+        score: FieldValue.delete(),
+        powerplay: FieldValue.delete(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+    }
+
+    // Refund only Powerplays recorded as consumed for this fixture.
+    for (const playerId of powerplayPlayerIds) {
+      const usage = usageByPlayer.get(playerId);
+
+      if (!usage.snapshot.exists) {
+        continue;
+      }
+
+      const usageData = usage.snapshot.data();
+      const fixtureIds = Array.isArray(usageData.fixtureIds)
+        ? usageData.fixtureIds
+        : [];
+
+      // No fixture ID means this Powerplay was not recorded as consumed.
+      if (!fixtureIds.includes(id)) {
+        continue;
+      }
+
+      const usedCount = Number(usageData.usedCount || 0);
+
+      transaction.set(
+        usage.ref,
+        {
+          usedCount: Math.max(0, usedCount - 1),
+          fixtureIds: fixtureIds.filter(fixtureId => fixtureId !== id),
+          updatedAt: FieldValue.serverTimestamp()
+        },
+        { merge: true }
+      );
+    }
+  }
+
+  transaction.update(ref, {
+    ...updateData,
+    updatedAt: FieldValue.serverTimestamp()
+  });
+
+  return updateData;
+});
+
+// Recalculate scores whenever completed fixture results are saved.
+await recalculateFixtureScores(db, id, savedData);
 
       // Recalculate scores whenever completed fixture results are saved.
       await recalculateFixtureScores(db, id, data);
