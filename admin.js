@@ -1441,13 +1441,24 @@ function renderSquads() {
     name.textContent = player.name;
     name.style.flex = "1";
 
-    const edit = makeActionButton("Edit", "quiet-button", () => {
-      editing.squads = player.id;
-      $("#squad-player-name").value = player.name;
-      $("#save-squad-button").textContent = "Update";
-      $("#cancel-squad-edit").classList.remove("hidden");
-      $("#squad-settings-message").textContent = "";
-    });
+   const edit = makeActionButton("Edit", "quiet-button", () => {
+  editing.squads = player.id;
+
+  $("#squad-player-name").value = player.name;
+  $("#save-squad-button").textContent = "Update";
+  $("#cancel-squad-edit").classList.remove("hidden");
+
+  $("#squad-settings-message").textContent = "";
+  $("#squad-settings-message").className = "message";
+
+  $("#squad-settings-form").classList.remove("hidden");
+  $("#squad-settings-form").scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+
+  $("#squad-player-name").focus();
+});
 
     const remove = makeActionButton("Delete", "quiet-button", async () => {
       if (!confirm(`Remove ${player.name} from this squad?`)) return;
@@ -1578,15 +1589,52 @@ Object.entries(settingEditors).forEach(([type, config]) => {
 // TEAM SQUAD - ADD / EDIT
 // --------------------------------------------------
 
+// Open Add Player form
+$("#toggle-add-squad-player").addEventListener("click", () => {
+  const team = $("#squad-team-select").value;
+  const message = $("#squad-settings-message");
+
+  if (!team) {
+    message.textContent = "Select a team first.";
+    message.className = "message";
+    return;
+  }
+
+  editing.squads = null;
+
+  $("#squad-settings-form").reset();
+  $("#save-squad-button").textContent = "Add Player";
+  $("#cancel-squad-edit").classList.add("hidden");
+
+  message.textContent = "";
+  message.className = "message";
+
+  $("#squad-settings-form").classList.remove("hidden");
+  $("#squad-settings-form").scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+
+  $("#squad-player-name").focus();
+});
+
+// Changing team closes and resets the form
 $("#squad-team-select").addEventListener("change", () => {
   editing.squads = null;
+
   $("#squad-settings-form").reset();
-  $("#save-squad-button").textContent = "Save";
+  $("#squad-settings-form").classList.add("hidden");
+
+  $("#save-squad-button").textContent = "Add Player";
   $("#cancel-squad-edit").classList.add("hidden");
+
   $("#squad-settings-message").textContent = "";
+  $("#squad-settings-message").className = "message";
+
   renderSquads();
 });
 
+// Save or update squad member
 $("#squad-settings-form").addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -1596,6 +1644,7 @@ $("#squad-settings-form").addEventListener("submit", async event => {
   const name = $("#squad-player-name").value.trim();
 
   message.textContent = "";
+  message.className = "message";
   button.disabled = true;
 
   try {
@@ -1613,29 +1662,41 @@ $("#squad-settings-form").addEventListener("submit", async event => {
     });
 
     editing.squads = null;
+
     $("#squad-settings-form").reset();
-    $("#save-squad-button").textContent = "Save";
+    $("#squad-settings-form").classList.add("hidden");
+
+    button.textContent = "Add Player";
     $("#cancel-squad-edit").classList.add("hidden");
 
     message.textContent = "Squad member saved successfully.";
     message.className = "message success";
 
     await loadSettings();
+
     $("#squad-team-select").value = team;
     renderSquads();
+
   } catch (error) {
     message.textContent = error.message;
+    message.className = "message";
   } finally {
     button.disabled = false;
   }
 });
 
+// Cancel Add or Edit
 $("#cancel-squad-edit").addEventListener("click", () => {
   editing.squads = null;
+
   $("#squad-settings-form").reset();
-  $("#save-squad-button").textContent = "Save";
+  $("#squad-settings-form").classList.add("hidden");
+
+  $("#save-squad-button").textContent = "Add Player";
   $("#cancel-squad-edit").classList.add("hidden");
+
   $("#squad-settings-message").textContent = "";
+  $("#squad-settings-message").className = "message";
 });
 
 // --------------------------------------------------
