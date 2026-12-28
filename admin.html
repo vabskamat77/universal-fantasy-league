@@ -58,7 +58,6 @@
       <button type="button" class="admin-tab" data-tab="fixtures">Fixtures</button>
       <button type="button" class="admin-tab" data-tab="points">Points</button>
       <button type="button" class="admin-tab" data-tab="predictions">Predictions</button>
-      <button type="button" class="admin-tab" data-tab="season-predictions">Season Predictions</button>
       <button type="button" class="admin-tab" data-tab="standings">Standings</button>
     </nav>
 
@@ -254,6 +253,7 @@
 
 </div>
  
+
           <button class="primary-button" type="submit"
             id="save-fixture-button">Save Match</button>
 
@@ -264,7 +264,8 @@
 
         </form>
       </section>
-  
+
+     
 <!-- TEAM NAMES PANEL -->
 <section id="fixture-tab-teams" class="fixture-tab-panel hidden">
 
@@ -427,99 +428,266 @@
 
     </section>      
    
-<!-- SEASON PREDICTIONS -->
-<div class="scoring-section">
-  <h3>SEASON PREDICTIONS</h3>
-  <p class="muted">
-    Configure prediction deadlines and scoring for season predictions.
-    P1 is used as the baseline for revision penalties.
-    Only R1 earns prediction points.
-    Lock match numbers are reference settings only and do not
-    automatically lock submissions.
-  </p>
 
-  <div class="scoring-grid scoring-grid-two">
+<!-- POINTS -->
+<section id="tab-points" class="admin-tab-panel hidden">
 
-    <div class="scoring-card">
-      <h4>Submission Lock Settings</h4>
+  <h2>Points Management</h2>
 
-      <label>P1 Lock Match
-        <input id="season-p1-lock-match" type="number"
-          min="1" max="74" step="1" value="1" readonly required>
-      </label>
+  <form id="scoring-settings-form" class="admin-form">
 
-      <label>R1 Lock Match
-        <input id="season-r1-lock-match" type="number"
-          min="1" max="74" step="1" value="35" readonly required>
-      </label>
+    <div class="scoring-section">
+      <h3>LEAGUE MATCHES (Matches 1–70)</h3>
 
+      <div class="scoring-grid">
+        <div class="scoring-card">
+          <h4>Match Winner</h4>
+          <label>Correct Prediction
+            <input id="winner-correct" type="number" value="20" readonly required>
+          </label>
+          <label>Incorrect Prediction
+            <input id="winner-incorrect" type="number" value="-10" readonly required>
+          </label>
+          <label>No Prediction
+            <input id="winner-no-prediction" type="number" value="-10" readonly required>
+          </label>
+        </div>
+
+        <div class="scoring-card">
+          <h4>Man of the Match</h4>
+          <label>Correct Prediction
+            <input id="mom-correct" type="number" value="50" readonly required>
+          </label>
+          <label>Incorrect Prediction
+            <input id="mom-incorrect" type="number" value="0" readonly required>
+          </label>
+          <label>No Prediction
+            <input id="mom-no-prediction" type="number" value="0" readonly required>
+          </label>
+        </div>
+
+        <div class="scoring-card">
+          <h4>1st Innings Score</h4>
+          <label>Exact
+            <input id="score-exact" type="number" value="50" readonly required>
+          </label>
+          <label>Within 5 Runs
+            <input id="score-range-5" type="number" value="20" readonly required>
+          </label>
+          <label>Within 10 Runs
+            <input id="score-range-10" type="number" value="10" readonly required>
+          </label>
+          <label>Within 15 Runs
+            <input id="score-range-15" type="number" value="5" readonly required>
+          </label>
+          <label>Outside 15 Runs
+            <input id="score-outside" type="number" value="0" readonly required>
+          </label>
+          <label>No Prediction
+            <input id="score-no-prediction" type="number" value="0" readonly required>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="scoring-section">
+      <h3>PLAY-OFF MATCHES (Matches 71–74)</h3>
+
+      <div class="scoring-grid">
+        <div class="scoring-card">
+          <h4>Match Winner</h4>
+          <label>Correct Prediction
+            <input id="playoff-winner-correct" type="number" value="40" readonly required>
+          </label>
+          <label>Incorrect Prediction
+            <input id="playoff-winner-incorrect" type="number" value="-20" readonly required>
+          </label>
+          <label>No Prediction
+            <input id="playoff-winner-no-prediction" type="number" value="-20" readonly required>
+          </label>
+        </div>
+
+        <div class="scoring-card">
+          <h4>Man of the Match</h4>
+          <label>Correct Prediction
+            <input id="playoff-mom-correct" type="number" value="100" readonly required>
+          </label>
+          <label>Incorrect Prediction
+            <input id="playoff-mom-incorrect" type="number" value="0" readonly required>
+          </label>
+          <label>No Prediction
+            <input id="playoff-mom-no-prediction" type="number" value="0" readonly required>
+          </label>
+        </div>
+
+        <div class="scoring-card">
+          <h4>1st Innings Score</h4>
+          <label>Exact
+            <input id="playoff-score-exact" type="number" value="100" readonly required>
+          </label>
+          <label>Within 5 Runs
+            <input id="playoff-score-range-5" type="number" value="40" readonly required>
+          </label>
+          <label>Within 10 Runs
+            <input id="playoff-score-range-10" type="number" value="20" readonly required>
+          </label>
+          <label>Within 15 Runs
+            <input id="playoff-score-range-15" type="number" value="10" readonly required>
+          </label>
+          <label>Outside 15 Runs
+            <input id="playoff-score-outside" type="number" value="0" readonly required>
+          </label>
+          <label>No Prediction
+            <input id="playoff-score-no-prediction" type="number" value="0" readonly required>
+          </label>
+        </div>
+      </div>
+
+      <div class="scoring-grid scoring-grid-two">
+        <div class="scoring-card">
+          <h4>Perfect Prediction Bonus</h4>
+          <p class="muted">Correct Winner + Correct Man of the Match + Exact Score</p>
+          <label>Bonus Points
+            <input id="playoff-perfect-prediction-bonus" type="number" value="250" readonly required>
+          </label>
+        </div>
+
+        <div class="scoring-card">
+          <h4>Impact Player</h4>
+          <label>Correct Impact Player
+            <input id="playoff-impact-player-correct" type="number" value="25" readonly required>
+          </label>
+          <label>Scores 50 or More Runs
+            <input id="playoff-impact-player-runs" type="number" value="30" readonly required>
+          </label>
+          <label>Takes 3 or More Wickets
+            <input id="playoff-impact-player-wickets" type="number" value="30" readonly required>
+          </label>
+          <label>Also Man of the Match
+            <input id="playoff-impact-player-mom" type="number" value="50" readonly required>
+          </label>
+          <p class="muted">Impact Player points are cumulative.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="scoring-section">
+      <h3>ALL LEAGUE (Matches 1–74)</h3>
+
+      <div class="scoring-grid scoring-grid-two">
+        <div class="scoring-card">
+          <h4>Perfect Prediction Bonus</h4>
+          <p class="muted">Correct Winner + Correct MOM + Exact Score</p>
+          <label>Bonus Points
+            <input id="perfect-prediction-bonus" type="number" value="250" readonly required>
+          </label>
+        </div>
+
+        <div class="scoring-card">
+          <h4>Powerplay Settings</h4>
+          <label>Maximum Powerplays per Player
+            <input id="powerplay-limit" type="number" min="0" value="5" readonly required>
+          </label>
+          <label>Points Multiplier
+            <input id="powerplay-multiplier" type="number" min="1" value="2" readonly required>
+          </label>
+          <p class="muted">Powerplay multiplies applicable points, including bonuses and negative points.</p>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- SEASON PREDICTIONS -->
+    <div class="scoring-section">
+      <h3>SEASON PREDICTIONS</h3>
       <p class="muted">
-        Both lock matches must be between 1 and 74.
-        P1 must lock before R1. These values do not trigger
-        automatic locking.
+        Configure prediction deadlines and scoring for the revised
+        season predictions. P1 is used as the baseline for revision penalties.
+        Only R1 earns prediction points.
       </p>
+
+      <div class="scoring-grid scoring-grid-two">
+
+        <div class="scoring-card">
+          <h4>Submission Lock Settings</h4>
+
+          <label>P1 Lock Match
+            <input id="season-p1-lock-match" type="number"
+              min="1" max="74" step="1" value="1" readonly required>
+          </label>
+
+          <label>R1 Lock Match
+            <input id="season-r1-lock-match" type="number"
+              min="1" max="74" step="1" value="35" readonly required>
+          </label>
+
+          <p class="muted">
+            Both lock matches must be between 1 and 74.
+            P1 must lock before R1.
+          </p>
+        </div>
+
+        <div class="scoring-card">
+          <h4>Top 4 Prediction Points</h4>
+
+          <label>Correct Team in Exact Position
+            <input id="season-top4-exact-position" type="number"
+              min="0" step="1" value="250" readonly required>
+          </label>
+
+          <label>Correct Team in Wrong Position
+            <input id="season-top4-correct-wrong-position" type="number"
+              min="0" step="1" value="100" readonly required>
+          </label>
+
+          <label>All 4 Correct — Wrong Order Bonus
+            <input id="season-top4-all-correct-wrong-order-bonus" type="number"
+              min="0" step="1" value="250" readonly required>
+          </label>
+
+          <label>All 4 Correct — Exact Order Bonus
+            <input id="season-top4-all-correct-exact-order-bonus" type="number"
+              min="0" step="1" value="500" readonly required>
+          </label>
+        </div>
+
+        <div class="scoring-card">
+          <h4>Final Winner Points</h4>
+
+          <label>Correct Final Winner
+            <input id="season-final-winner-correct" type="number"
+              min="0" step="1" value="500" readonly required>
+          </label>
+        </div>
+
+        <div class="scoring-card">
+          <h4>Revision Penalties</h4>
+
+          <label>Each Team Change in Top 4
+            <input id="season-team-change-penalty" type="number"
+              min="0" step="1" value="50" readonly required>
+          </label>
+
+          <label>Position Shuffle (One-time)
+            <input id="season-position-shuffle-penalty" type="number"
+              min="0" step="1" value="50" readonly required>
+          </label>
+
+          <label>Final Winner Change
+            <input id="season-final-winner-change-penalty" type="number"
+              min="0" step="1" value="50" readonly required>
+          </label>
+
+          <p class="muted">
+            Penalties are entered as positive values and deducted
+            from the R1 score.
+          </p>
+        </div>
+
+      </div>
     </div>
 
-    <div class="scoring-card">
-      <h4>Top 4 Prediction Points</h4>
-
-      <label>Correct Team in Exact Position
-        <input id="season-top4-exact-position" type="number"
-          min="0" step="1" value="250" readonly required>
-      </label>
-
-      <label>Correct Team in Wrong Position
-        <input id="season-top4-correct-wrong-position" type="number"
-          min="0" step="1" value="100" readonly required>
-      </label>
-
-      <label>All 4 Correct — Wrong Order Bonus
-        <input id="season-top4-all-correct-wrong-order-bonus"
-          type="number" min="0" step="1" value="250" readonly required>
-      </label>
-
-      <label>All 4 Correct — Exact Order Bonus
-        <input id="season-top4-all-correct-exact-order-bonus"
-          type="number" min="0" step="1" value="500" readonly required>
-      </label>
-    </div>
-
-    <div class="scoring-card">
-      <h4>Final Winner Points</h4>
-
-      <label>Correct Final Winner
-        <input id="season-final-winner-correct" type="number"
-          min="0" step="1" value="500" readonly required>
-      </label>
-    </div>
-
-    <div class="scoring-card">
-      <h4>Revision Penalties</h4>
-
-      <label>Each Team Change in Top 4
-        <input id="season-team-change-penalty" type="number"
-          min="0" step="1" value="50" readonly required>
-      </label>
-
-      <label>Position Shuffle (One-time)
-        <input id="season-position-shuffle-penalty" type="number"
-          min="0" step="1" value="50" readonly required>
-      </label>
-
-      <label>Final Winner Change
-        <input id="season-final-winner-change-penalty" type="number"
-          min="0" step="1" value="50" readonly required>
-      </label>
-
-      <p class="muted">
-        Penalties are entered as positive values and deducted
-        from the R1 score.
-      </p>
-    </div>
-
-  </div>
-</div>
-  
+    
     <div class="scoring-actions">
       <button type="button" class="primary-button" id="edit-scoring-settings">
         Edit Point Structure
@@ -571,35 +739,6 @@
   <p id="player-scoring-message" class="message"></p>
 </section>
 
-<!-- SEASON PREDICTIONS LOCK MANAGEMENT -->
-<section id="tab-season-predictions" class="admin-tab-panel hidden">
-  <h2>Season Predictions</h2>
-  <p class="muted">
-    Manually manage submission locks for the initial and revised
-    season predictions. These controls are independent.
-  </p>
-
-  <div class="scoring-grid scoring-grid-two">
-
-    <div class="scoring-card">
-      <h3>P1 — Initial Predictions</h3>
-      <p id="season-p1-lock-status">Loading status...</p>
-      <button type="button" id="season-p1-lock-button"
-        class="primary-button" disabled>Loading...</button>
-    </div>
-
-    <div class="scoring-card">
-      <h3>R1 — Revised Predictions</h3>
-      <p id="season-r1-lock-status">Loading status...</p>
-      <button type="button" id="season-r1-lock-button"
-        class="primary-button" disabled>Loading...</button>
-    </div>
-
-  </div>
-
-  <p id="season-lock-message" class="message"></p>
-</section>
-  
 <!-- STANDINGS -->
 <section id="tab-standings" class="admin-tab-panel hidden">
   <h2>League Standings</h2>
