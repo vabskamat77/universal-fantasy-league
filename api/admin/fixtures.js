@@ -393,8 +393,8 @@ if (isPlayoffMatch(fixture)) {
         playerId,
         matchId: fixtureId,
         ...calculated,
-        manualOverrides:
-          admin.firestore.FieldValue.delete()
+  manualOverrides:
+  require("firebase-admin").firestore.FieldValue.delete()
       }, { merge: true });
 
     }
