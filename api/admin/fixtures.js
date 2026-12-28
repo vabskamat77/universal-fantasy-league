@@ -291,8 +291,27 @@ function calculatePlayerScore(prediction, fixture, pointsSettings) {
 
 
 async function recalculateFixtureScores(db, fixtureId, fixture) {
+  // Remove previously calculated scores if the fixture is no longer completed.
+  if (fixture.status !== "Completed") {
+    const oldScores = await db
+      .collection("playerScores")
+      .where("matchId", "==", fixtureId)
+      .get();
+
+    for (let start = 0; start < oldScores.docs.length; start += 400) {
+      const batch = db.batch();
+
+      oldScores.docs.slice(start, start + 400).forEach(doc => {
+        batch.delete(doc.ref);
+      });
+
+      await batch.commit();
+    }
+
+    return;
+  }
+
   if (
-    fixture.status !== "Completed" ||
     !fixture.winningTeam ||
     !fixture.manOfTheMatch ||
     !fixture.innings1 ||
