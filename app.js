@@ -179,7 +179,7 @@ async function loadStandings() {
     const thead = document.createElement("thead");
     const headerRow = document.createElement("tr");
 
-    ["Rank", "Player", "Points", "Bingo", "MOM", "Wins"].forEach(label => {
+    ["Rank", "Player", "Points", "Bingo", "MOM", "Wins", "PP"].forEach(label => {
       const th = document.createElement("th");
       th.textContent = label;
       headerRow.appendChild(th);
@@ -199,7 +199,8 @@ async function loadStandings() {
         player.totalPoints,
         player.bingo,
         player.mom,
-        player.wins
+        player.wins,
+        player.powerplayUsed ?? 0
       ];
 
       values.forEach(value => {
