@@ -259,31 +259,29 @@ if (Object.prototype.hasOwnProperty.call(body, "impactPlayer")) {
   updates.impactPlayer = impactPlayer;
 }
     
-  if (Object.prototype.hasOwnProperty.call(body, "powerplay")) {
-  if (typeof body.powerplay !== "boolean") {
+ if (Object.prototype.hasOwnProperty.call(body, "powerplay")) {
+  if (body.powerplay !== true) {
     return res.status(400).json({
-      error: "Powerplay prediction must be Yes or No."
+      error: "Powerplay can only be submitted as Yes."
     });
   }
 
-  if (body.powerplay === true) {
-    const usageDoc = await db
-      .collection("playerPowerplayUsage")
-      .doc(decoded.playerId)
-      .get();
+  const usageDoc = await db
+    .collection("playerPowerplayUsage")
+    .doc(decoded.playerId)
+    .get();
 
-    const powerplayUsed = usageDoc.exists
-      ? Number(usageDoc.data().usedCount || 0)
-      : 0;
+  const powerplayUsed = usageDoc.exists
+    ? Number(usageDoc.data().usedCount || 0)
+    : 0;
 
-    if (powerplayUsed >= 5) {
-      return res.status(400).json({
-        error: "You have already used all five Powerplays."
-      });
-    }
+  if (powerplayUsed >= 5) {
+    return res.status(400).json({
+      error: "You have already used all five Powerplays."
+    });
   }
 
-  updates.powerplay = body.powerplay;
+  updates.powerplay = true;
 }
   
     if (Object.keys(updates).length === 0) {
