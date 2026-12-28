@@ -428,192 +428,188 @@
 
     </section>      
    
+
 <!-- POINTS -->
 <section id="tab-points" class="admin-tab-panel hidden">
 
   <h2>Points Management</h2>
-  <p class="muted">
-    Configure points awarded for League matches and Play-off matches.
-  </p>
 
   <form id="scoring-settings-form" class="admin-form">
 
-    <h3>LEAGUE MATCHES (Matches 1–70)</h3>
+    <div class="scoring-section">
+      <h3>LEAGUE MATCHES (Matches 1–70)</h3>
 
-    <h4>Match Winner</h4>
-    <label for="winner-correct">Correct prediction</label>
-    <input id="winner-correct" type="number" value="20" required>
+      <div class="scoring-grid">
+        <div class="scoring-card">
+          <h4>Match Winner</h4>
+          <label>Correct Prediction
+            <input id="winner-correct" type="number" value="20" readonly required>
+          </label>
+          <label>Incorrect Prediction
+            <input id="winner-incorrect" type="number" value="-10" readonly required>
+          </label>
+          <label>No Prediction
+            <input id="winner-no-prediction" type="number" value="-10" readonly required>
+          </label>
+        </div>
 
-    <label for="winner-incorrect">Incorrect prediction</label>
-    <input id="winner-incorrect" type="number" value="-10" required>
+        <div class="scoring-card">
+          <h4>Man of the Match</h4>
+          <label>Correct Prediction
+            <input id="mom-correct" type="number" value="50" readonly required>
+          </label>
+          <label>Incorrect Prediction
+            <input id="mom-incorrect" type="number" value="0" readonly required>
+          </label>
+          <label>No Prediction
+            <input id="mom-no-prediction" type="number" value="0" readonly required>
+          </label>
+        </div>
 
-    <label for="winner-no-prediction">No prediction</label>
-    <input id="winner-no-prediction" type="number" value="-10" required>
+        <div class="scoring-card">
+          <h4>1st Innings Score</h4>
+          <label>Exact
+            <input id="score-exact" type="number" value="50" readonly required>
+          </label>
+          <label>Within 5 Runs
+            <input id="score-range-5" type="number" value="20" readonly required>
+          </label>
+          <label>Within 10 Runs
+            <input id="score-range-10" type="number" value="10" readonly required>
+          </label>
+          <label>Within 15 Runs
+            <input id="score-range-15" type="number" value="5" readonly required>
+          </label>
+          <label>Outside 15 Runs
+            <input id="score-outside" type="number" value="0" readonly required>
+          </label>
+          <label>No Prediction
+            <input id="score-no-prediction" type="number" value="0" readonly required>
+          </label>
+        </div>
+      </div>
+    </div>
 
-    <hr>
+    <div class="scoring-section">
+      <h3>PLAY-OFF MATCHES (Matches 71–74)</h3>
 
-    <h4>Man of the Match</h4>
-    <label for="mom-correct">Correct prediction</label>
-    <input id="mom-correct" type="number" value="50" required>
+      <div class="scoring-grid">
+        <div class="scoring-card">
+          <h4>Match Winner</h4>
+          <label>Correct Prediction
+            <input id="playoff-winner-correct" type="number" value="40" readonly required>
+          </label>
+          <label>Incorrect Prediction
+            <input id="playoff-winner-incorrect" type="number" value="-20" readonly required>
+          </label>
+          <label>No Prediction
+            <input id="playoff-winner-no-prediction" type="number" value="-20" readonly required>
+          </label>
+        </div>
 
-    <label for="mom-incorrect">Incorrect prediction</label>
-    <input id="mom-incorrect" type="number" value="0" required>
+        <div class="scoring-card">
+          <h4>Man of the Match</h4>
+          <label>Correct Prediction
+            <input id="playoff-mom-correct" type="number" value="100" readonly required>
+          </label>
+          <label>Incorrect Prediction
+            <input id="playoff-mom-incorrect" type="number" value="0" readonly required>
+          </label>
+          <label>No Prediction
+            <input id="playoff-mom-no-prediction" type="number" value="0" readonly required>
+          </label>
+        </div>
 
-    <label for="mom-no-prediction">No prediction</label>
-    <input id="mom-no-prediction" type="number" value="0" required>
+        <div class="scoring-card">
+          <h4>1st Innings Score</h4>
+          <label>Exact
+            <input id="playoff-score-exact" type="number" value="100" readonly required>
+          </label>
+          <label>Within 5 Runs
+            <input id="playoff-score-range-5" type="number" value="40" readonly required>
+          </label>
+          <label>Within 10 Runs
+            <input id="playoff-score-range-10" type="number" value="20" readonly required>
+          </label>
+          <label>Within 15 Runs
+            <input id="playoff-score-range-15" type="number" value="10" readonly required>
+          </label>
+          <label>Outside 15 Runs
+            <input id="playoff-score-outside" type="number" value="0" readonly required>
+          </label>
+          <label>No Prediction
+            <input id="playoff-score-no-prediction" type="number" value="0" readonly required>
+          </label>
+        </div>
+      </div>
 
-    <hr>
+      <div class="scoring-grid scoring-grid-two">
+        <div class="scoring-card">
+          <h4>Perfect Prediction Bonus</h4>
+          <p class="muted">Correct Winner + Correct Man of the Match + Exact Score</p>
+          <label>Bonus Points
+            <input id="playoff-perfect-prediction-bonus" type="number" value="250" readonly required>
+          </label>
+        </div>
 
-    <h4>1st Innings Score</h4>
-    <label for="score-exact">Exact score</label>
-    <input id="score-exact" type="number" value="50" required>
+        <div class="scoring-card">
+          <h4>Impact Player</h4>
+          <label>Correct Impact Player
+            <input id="playoff-impact-player-correct" type="number" value="25" readonly required>
+          </label>
+          <label>Scores 50 or More Runs
+            <input id="playoff-impact-player-runs" type="number" value="30" readonly required>
+          </label>
+          <label>Takes 3 or More Wickets
+            <input id="playoff-impact-player-wickets" type="number" value="30" readonly required>
+          </label>
+          <label>Also Man of the Match
+            <input id="playoff-impact-player-mom" type="number" value="50" readonly required>
+          </label>
+          <p class="muted">Impact Player points are cumulative.</p>
+        </div>
+      </div>
+    </div>
 
-    <label for="score-range-5">Within 5 runs</label>
-    <input id="score-range-5" type="number" value="20" required>
+    <div class="scoring-section">
+      <h3>ALL LEAGUE (Matches 1–74)</h3>
 
-    <label for="score-range-10">Within 10 runs</label>
-    <input id="score-range-10" type="number" value="10" required>
+      <div class="scoring-grid scoring-grid-two">
+        <div class="scoring-card">
+          <h4>Perfect Prediction Bonus</h4>
+          <p class="muted">Correct Winner + Correct MOM + Exact Score</p>
+          <label>Bonus Points
+            <input id="perfect-prediction-bonus" type="number" value="250" readonly required>
+          </label>
+        </div>
 
-    <label for="score-range-15">Within 15 runs</label>
-    <input id="score-range-15" type="number" value="5" required>
+        <div class="scoring-card">
+          <h4>Powerplay Settings</h4>
+          <label>Maximum Powerplays per Player
+            <input id="powerplay-limit" type="number" min="0" value="5" readonly required>
+          </label>
+          <label>Points Multiplier
+            <input id="powerplay-multiplier" type="number" min="1" value="2" readonly required>
+          </label>
+          <p class="muted">Powerplay multiplies applicable points, including bonuses and negative points.</p>
+        </div>
+      </div>
+    </div>
 
-    <label for="score-outside">Outside 15 runs</label>
-    <input id="score-outside" type="number" value="0" required>
+    <div class="scoring-actions">
+      <button type="button" class="primary-button" id="edit-scoring-settings">
+        Edit Point Structure
+      </button>
 
-    <label for="score-no-prediction">No prediction</label>
-    <input id="score-no-prediction" type="number" value="0" required>
-
-    <hr>
-
-    <h4>Perfect Prediction Bonus</h4>
-    <label for="perfect-prediction-bonus">
-      Correct Winner + Correct Man of the Match + Exact Score
-    </label>
-    <input id="perfect-prediction-bonus" type="number"
-      value="250" required>
-
-    <p class="muted">
-      This bonus is also multiplied when Powerplay is used.
-    </p>
-
-    <hr>
-
-    <h3>PLAY-OFF MATCHES (Matches 71–74)</h3>
-
-    <h4>Match Winner</h4>
-    <label for="playoff-winner-correct">Correct prediction</label>
-    <input id="playoff-winner-correct" type="number" value="40" required>
-
-    <label for="playoff-winner-incorrect">Incorrect prediction</label>
-    <input id="playoff-winner-incorrect" type="number" value="-20" required>
-
-    <label for="playoff-winner-no-prediction">No prediction</label>
-    <input id="playoff-winner-no-prediction" type="number" value="-20" required>
-
-    <hr>
-
-    <h4>Man of the Match</h4>
-    <label for="playoff-mom-correct">Correct prediction</label>
-    <input id="playoff-mom-correct" type="number" value="100" required>
-
-    <label for="playoff-mom-incorrect">Incorrect prediction</label>
-    <input id="playoff-mom-incorrect" type="number" value="0" required>
-
-    <label for="playoff-mom-no-prediction">No prediction</label>
-    <input id="playoff-mom-no-prediction" type="number" value="0" required>
-
-    <hr>
-
-    <h4>1st Innings Score</h4>
-    <label for="playoff-score-exact">Exact score</label>
-    <input id="playoff-score-exact" type="number" value="100" required>
-
-    <label for="playoff-score-range-5">Within 5 runs</label>
-    <input id="playoff-score-range-5" type="number" value="40" required>
-
-    <label for="playoff-score-range-10">Within 10 runs</label>
-    <input id="playoff-score-range-10" type="number" value="20" required>
-
-    <label for="playoff-score-range-15">Within 15 runs</label>
-    <input id="playoff-score-range-15" type="number" value="10" required>
-
-    <label for="playoff-score-outside">Outside 15 runs</label>
-    <input id="playoff-score-outside" type="number" value="0" required>
-
-    <label for="playoff-score-no-prediction">No prediction</label>
-    <input id="playoff-score-no-prediction" type="number" value="0" required>
-
-    <hr>
-
-    <h4>Perfect Prediction Bonus</h4>
-    <label for="playoff-perfect-prediction-bonus">
-      Correct Winner + Correct Man of the Match + Exact Score
-    </label>
-    <input id="playoff-perfect-prediction-bonus" type="number"
-      value="250" required>
-
-    <hr>
-
-    <h4>Impact Player</h4>
-    <p class="muted">
-      These points apply only to Play-off matches.
-    </p>
-
-    <label for="playoff-impact-player-correct">
-      Correct Impact Player prediction
-    </label>
-    <input id="playoff-impact-player-correct" type="number"
-      value="25" required>
-
-    <label for="playoff-impact-player-runs">
-      Correct Impact Player scores 50 or more runs
-    </label>
-    <input id="playoff-impact-player-runs" type="number"
-      value="30" required>
-
-    <label for="playoff-impact-player-wickets">
-      Correct Impact Player takes 3 or more wickets
-    </label>
-    <input id="playoff-impact-player-wickets" type="number"
-      value="30" required>
-
-    <label for="playoff-impact-player-mom">
-      Correct Impact Player is also Man of the Match
-    </label>
-    <input id="playoff-impact-player-mom" type="number"
-      value="50" required>
-
-    <p class="muted">
-      Impact Player points are cumulative. Runs and wickets bonuses can
-      both be awarded, and the Man of the Match bonus is additional.
-    </p>
-
-    <hr>
-
-    <h3>POWERPLAY SETTINGS</h3>
-
-    <label for="powerplay-limit">Maximum Powerplays per player</label>
-    <input id="powerplay-limit" type="number" min="0" value="5" required>
-
-    <label for="powerplay-multiplier">Points multiplier</label>
-    <input id="powerplay-multiplier" type="number" min="1" value="2" required>
-
-    <p class="muted">
-      Powerplay doubles all applicable prediction points, Impact Player
-      points, negative points and bonuses.
-    </p>
-
-    <button type="submit" class="primary-button"
-      id="save-scoring-settings">
-      Save Points Structure
-    </button>
+      <button type="submit" class="primary-button hidden" id="save-scoring-settings">
+        Save Points Structure
+      </button>
+    </div>
 
     <p id="scoring-settings-message" class="message"></p>
 
   </form>
-
 </section>
-
 
 <!-- SCORING -->
 <section id="tab-predictions" class="admin-tab-panel hidden">
