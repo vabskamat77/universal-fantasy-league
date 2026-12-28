@@ -61,37 +61,53 @@
       <button type="button" class="admin-tab" data-tab="standings">Standings</button>
     </nav>
 
-    <!-- PLAYERS -->
-    <section id="tab-players" class="admin-tab-panel">
+   <!-- PLAYERS -->
+<section id="tab-players" class="admin-tab-panel">
 
-      <h2>Player Management</h2>
-      <p class="muted">
-        Create player accounts and assign unique 4-digit login codes.
-      </p>
+  <h2>Player Management</h2>
+  <p class="muted">
+    Create player accounts and assign unique 4-digit login codes.
+  </p>
 
-      <form id="add-player-form" class="admin-form">
-        <label for="new-player-name">Player name</label>
-        <input id="new-player-name" maxlength="60" required
-          placeholder="e.g. Alex Fernandes">
+  <div class="player-list-heading">
+    <h3>Registered Players</h3>
+    <button type="button" id="toggle-add-player" class="primary-button">
+      Add New Player
+    </button>
+  </div>
 
-        <label for="new-player-code">4-digit access code</label>
-        <input id="new-player-code" inputmode="numeric"
-          pattern="[0-9]{4}" maxlength="4" required placeholder="4 digits">
+  <form id="add-player-form" class="admin-form hidden">
 
-        <button class="primary-button" id="add-player-button">Add player</button>
-        <p id="add-player-message" class="message"></p>
-      </form>
+    <h3>Add New Player</h3>
 
-      <div class="player-list-heading">
-        <h3>Registered players</h3>
-        <button type="button" id="refresh-players" class="quiet-button">Refresh</button>
-      </div>
+    <label for="new-player-name">Player name</label>
+    <input id="new-player-name" maxlength="60" required
+      placeholder="e.g. Alex Fernandes">
 
-      <div id="player-list" class="player-list">
-        <p class="muted">Sign in to load players.</p>
-      </div>
+    <label for="new-player-code">4-digit access code</label>
+    <input id="new-player-code" inputmode="numeric"
+      pattern="[0-9]{4}" maxlength="4" required placeholder="4 digits">
 
-    </section>
+    <button type="submit" class="primary-button" id="add-player-button">
+      Add Player
+    </button>
+
+    <button type="button" id="cancel-add-player" class="quiet-button">
+      Cancel
+    </button>
+
+    <p id="add-player-message" class="message"></p>
+  </form>
+
+  <div id="player-list" class="player-list">
+    <p class="muted">Sign in to load players.</p>
+  </div>
+
+  <button type="button" id="refresh-players" class="quiet-button">
+    Refresh
+  </button>
+
+</section>
 
     <!-- FIXTURES -->
     <section id="tab-fixtures" class="admin-tab-panel hidden">
