@@ -74,6 +74,13 @@ module.exports = async (req, res) => {
 
     const fixture = fixtureDoc.data();
 
+// Planned matches are not accessible for player predictions.
+if (fixture.status === "Planned") {
+  return res.status(403).json({
+    error: "This match is not yet available for predictions."
+  });
+}
+    
     const predictionRef = db
       .collection("predictions")
       .doc(`${matchId}_${decoded.playerId}`);
