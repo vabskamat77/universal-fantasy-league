@@ -726,12 +726,28 @@ function renderSelectedPrediction() {
     "winner"
   );
 
-  const mom = createPredictionField(
-    "Predicted Man of the Match",
-    "text",
-    prediction.mom || "",
-    "mom"
-  );
+  const momNames = scoringSquads
+  .filter(player =>
+    player.team === fixture.team1 ||
+    player.team === fixture.team2
+  )
+  .map(player => player.name);
+
+const uniqueMomNames = [...new Set(momNames)];
+
+if (
+  prediction.mom &&
+  !uniqueMomNames.includes(prediction.mom)
+) {
+  uniqueMomNames.push(prediction.mom);
+}
+
+const mom = createPredictionSelect(
+  "Predicted Man of the Match",
+  uniqueMomNames,
+  prediction.mom || "",
+  "mom"
+);
 
   const predictedScore = createPredictionField(
     "Predicted 1st Innings Score",
