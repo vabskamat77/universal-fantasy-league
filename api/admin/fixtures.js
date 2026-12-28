@@ -549,19 +549,59 @@ if (duplicateFixture) {
         badRequest("Select a start time from the saved Match Start Times settings.");
       }
 
-      const winningTeam = String(body.winningTeam || "").trim();
+     // Check the existing fixture before validating match results.
+let existingFixtureData = null;
+let teamsChanged = false;
+let effectiveStatus = status;
+
+if (req.method === "PUT") {
+  const existingId = String(body.id || "").trim();
+
+  if (!existingId) {
+    badRequest("Fixture ID is required for editing.");
+  }
+
+  const existingSnapshot = await collection.doc(existingId).get();
+
+  if (!existingSnapshot.exists) {
+    return res.status(404).json({
+      error: "Fixture not found."
+    });
+  }
+
+  existingFixtureData = existingSnapshot.data();
+
+  teamsChanged =
+    String(existingFixtureData.team1 || "").trim() !== team1 ||
+    String(existingFixtureData.team2 || "").trim() !== team2;
+
+  if (
+    teamsChanged &&
+    existingFixtureData.status === "Completed"
+  ) {
+    effectiveStatus = "Planned";
+  }
+}
+
+const winningTeam = teamsChanged
+  ? ""
+  : String(body.winningTeam || "").trim();
 
       if (winningTeam && ![team1, team2].includes(winningTeam)) {
         badRequest("Winning team must be one of the two match teams.");
       }
 
-     const innings1 = cleanInnings(body.innings1);
+     const innings1 = teamsChanged
+  ? { team: "", runs: null }
+  : cleanInnings(body.innings1);
 
 if (innings1.team && ![team1, team2].includes(innings1.team)) {
   badRequest("Innings team must be one of the match teams.");
 }
 
-      const manOfTheMatch = String(body.manOfTheMatch || "").trim();
+      const manOfTheMatch = teamsChanged
+  ? ""
+  : String(body.manOfTheMatch || "").trim();
 
       if (manOfTheMatch) {
         const eligiblePlayers = savedSquads
@@ -576,15 +616,19 @@ if (innings1.team && ![team1, team2].includes(innings1.team)) {
       }
 
     // ACTUAL IMPACT PLAYERS - PLAYOFFS ONLY
-const impactPlayer1 = cleanImpactPlayerResult(
-  body.impactPlayer1,
-  "Team 1 Impact Player"
-);
+const impactPlayer1 = teamsChanged
+  ? { player: "", runs: null, wickets: null }
+  : cleanImpactPlayerResult(
+      body.impactPlayer1,
+      "Team 1 Impact Player"
+    );
 
-const impactPlayer2 = cleanImpactPlayerResult(
-  body.impactPlayer2,
-  "Team 2 Impact Player"
-);
+const impactPlayer2 = teamsChanged
+  ? { player: "", runs: null, wickets: null }
+  : cleanImpactPlayerResult(
+      body.impactPlayer2,
+      "Team 2 Impact Player"
+    );
 
 if (!isPlayoffMatch({ matchNumber })) {
   if (impactPlayer1.player || impactPlayer2.player) {
@@ -615,7 +659,7 @@ if (!isPlayoffMatch({ matchNumber })) {
 
   // Both actual Impact Players and their statistics are required
   // when completing a playoff fixture.
-  if (status === "Completed") {
+ if (effectiveStatus === "Completed") {
     for (const [label, result] of [
       ["Team 1", impactPlayer1],
       ["Team 2", impactPlayer2]
@@ -684,11 +728,13 @@ if (!isPlayoffMatch({ matchNumber })) {
      
 const existingData = existing.data();
 
-// Preserve historical 1st innings fields that are no longer edited.
-data.innings1 = {
-  ...(existingData.innings1 || {}),
-  ...data.innings1
-};
+// Preserve historical innings fields only when the teams are unchanged.
+data.innings1 = teamsChanged
+  ? { team: "", runs: null }
+  : {
+      ...(existingData.innings1 || {}),
+      ...data.innings1
+    };
 
 const FieldValue = admin.firestore.FieldValue;
 
@@ -709,18 +755,19 @@ const savedData = await db.runTransaction(async transaction => {
     ["Scheduled", "Completed"].includes(currentData.status) &&
     teamsChanged;
 
-  const updateData = {
-    ...data,
-    lockWinnerMomPP:
-      shouldResetPredictions && currentData.status === "Scheduled"
-        ? false
-        : currentData.lockWinnerMomPP === true,
-    lockScore:
-      shouldResetPredictions && currentData.status === "Scheduled"
-        ? false
-        : currentData.lockScore === true
-  };
-
+ const updateData = {
+  ...data,
+  status: teamsChanged && currentData.status === "Completed"
+    ? "Planned"
+    : data.status,
+  lockWinnerMomPP: shouldResetPredictions
+    ? false
+    : currentData.lockWinnerMomPP === true,
+  lockScore: shouldResetPredictions
+    ? false
+    : currentData.lockScore === true
+};
+  
   if (shouldResetPredictions) {
     const predictionsQuery = db
       .collection("predictions")
@@ -759,15 +806,16 @@ const savedData = await db.runTransaction(async transaction => {
     });
 
     // Clear only the four predictions affected by a team change.
-    for (const predictionDoc of predictionsSnapshot.docs) {
-      transaction.update(predictionDoc.ref, {
-        winner: FieldValue.delete(),
-        mom: FieldValue.delete(),
-        score: FieldValue.delete(),
-        powerplay: FieldValue.delete(),
-        updatedAt: FieldValue.serverTimestamp()
-      });
-    }
+   for (const predictionDoc of predictionsSnapshot.docs) {
+  transaction.update(predictionDoc.ref, {
+    winner: FieldValue.delete(),
+    mom: FieldValue.delete(),
+    score: FieldValue.delete(),
+    powerplay: FieldValue.delete(),
+    impactPlayer: FieldValue.delete(),
+    updatedAt: FieldValue.serverTimestamp()
+  });
+}
 
     // Refund only Powerplays recorded as consumed for this fixture.
     for (const playerId of powerplayPlayerIds) {
