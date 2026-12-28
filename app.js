@@ -890,6 +890,7 @@ async function loadPowerplayPrediction(fixture) {
     const result = await response.json();
     powerplayAvailable = result.powerplayAvailable === true;
 powerplayRemaining = Number(result.powerplayRemaining ?? 0);
+powerplayUsedLimit = Number(result.powerplayLimit ?? 5);
 powerplayUsedLimit =
   Number(result.powerplayUsed || 0) + powerplayRemaining;
     adminWinnerMomPPLocked = result.lockWinnerMomPP === true;
@@ -948,7 +949,7 @@ async function savePowerplayPrediction() {
   }
 if (!powerplayAvailable && powerplayInput.checked) {
   predictionMessage.textContent =
-    "You have already used all five Powerplays.";
+    `You have already used all ${powerplayUsedLimit} Powerplays.`;
   return;
 }
   const powerplay = powerplayInput.checked;
