@@ -1624,7 +1624,7 @@ function populateTeamOptions() {
     $("#match-team2").value
   ].filter(Boolean);
 
- ["#winning-team", "#innings1-team"].forEach(selector => {
+ ["#winning-team"].forEach(selector => {
     const select = $(selector);
     if (!select) return;
 
@@ -1771,7 +1771,6 @@ function showFixtureForm(fixture = null) {
   populateTeamOptions();
 
   $("#winning-team").value = fixture?.winningTeam || "";
-  $("#innings1-team").value = fixture?.innings1?.team || "";
   $("#innings1-runs").value = fixture?.innings1?.runs ?? "";
 
   populateManOfMatchOptions(fixture?.manOfTheMatch || "");
@@ -2012,7 +2011,6 @@ if (duplicateFixture) {
       status: $("#match-status").value,
       winningTeam: $("#winning-team").value,
       innings1: {
-        team: $("#innings1-team").value,
         runs: $("#innings1-runs").value
       },
       manOfTheMatch: $("#man-of-match").value,
