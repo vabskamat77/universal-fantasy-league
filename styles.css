@@ -680,10 +680,10 @@ select optgroup {
 .season-prediction-stage > h3,
 .season-prediction-stage > p,
 .season-prediction-stage > button,
-.season-prediction-stage > div {
+.season-prediction-stage > #p1-saved-details,
+.season-prediction-stage > #r1-saved-details {
   grid-column: 1 / -1;
 }
-
 .season-prediction-stage > h3 {
   margin: 0;
   padding: 9px 12px;
