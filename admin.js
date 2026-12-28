@@ -1766,7 +1766,7 @@ function showFixtureForm(fixture = null) {
 
   $("#match-start-time").value = fixture?.startTime || "";
   $("#match-venue").value = fixture?.venue || "";
-  $("#match-status").value = fixture?.status || "Scheduled";
+  $("#match-status").value = fixture?.status || "Planned";
 
   populateTeamOptions();
 
