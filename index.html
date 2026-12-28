@@ -87,6 +87,9 @@
         <button class="admin-tab" data-player-tab="results">
           Past Results
         </button>
+        <button class="admin-tab" data-player-tab="season-predictions">
+    Season Predictions
+        </button>
         <button class="admin-tab" data-player-tab="standings">
           Standings
         </button>
@@ -205,6 +208,7 @@
 </section>
 
 
+      
       <!-- PAST RESULTS -->
       <section id="player-tab-results" class="player-tab-panel hidden">
 
@@ -237,6 +241,148 @@
 
       </section>
 
+      <!-- SEASON PREDICTIONS -->
+      <section id="player-tab-season-predictions"
+        class="player-tab-panel hidden">
+
+        <article class="panel">
+
+          <p class="eyebrow">SEASON CHALLENGE</p>
+          <h3>Season Predictions</h3>
+
+          <p class="muted">
+            Predict the final top four teams in exact finishing order
+            and the winner of the Final.
+          </p>
+
+          <div id="season-predictions-message"
+            class="message" role="status"></div>
+
+          <!-- P1 INITIAL PREDICTION -->
+          <div class="season-prediction-stage">
+
+            <h3>P1 – Initial Prediction</h3>
+
+            <p class="muted">
+              Submit your original season predictions.
+            </p>
+
+            <p id="p1-status" class="saved-prediction">
+              Loading P1 status...
+            </p>
+
+            <div class="prediction-item">
+              <label for="p1-first">1st Position</label>
+              <select id="p1-first">
+                <option value="">Select team</option>
+              </select>
+            </div>
+
+            <div class="prediction-item">
+              <label for="p1-second">2nd Position</label>
+              <select id="p1-second">
+                <option value="">Select team</option>
+              </select>
+            </div>
+
+            <div class="prediction-item">
+              <label for="p1-third">3rd Position</label>
+              <select id="p1-third">
+                <option value="">Select team</option>
+              </select>
+            </div>
+
+            <div class="prediction-item">
+              <label for="p1-fourth">4th Position</label>
+              <select id="p1-fourth">
+                <option value="">Select team</option>
+              </select>
+            </div>
+
+            <div class="prediction-item">
+              <label for="p1-final-winner">Predicted Final Winner</label>
+              <select id="p1-final-winner">
+                <option value="">Select team</option>
+              </select>
+            </div>
+
+            <button type="button" id="save-p1"
+              class="primary-button">
+              Submit P1 Predictions
+            </button>
+
+            <div id="p1-saved-details"></div>
+
+          </div>
+
+          <hr>
+
+          <!-- R1 REVISED PREDICTION -->
+          <div class="season-prediction-stage">
+
+            <h3>R1 – Revised Prediction</h3>
+
+            <p class="muted">
+              Revise your original predictions. Any applicable
+              revision penalties will be deducted from your score.
+            </p>
+
+            <p id="r1-status" class="saved-prediction">
+              Loading R1 status...
+            </p>
+
+            <div class="prediction-item">
+              <label for="r1-first">1st Position</label>
+              <select id="r1-first">
+                <option value="">Select team</option>
+              </select>
+            </div>
+
+            <div class="prediction-item">
+              <label for="r1-second">2nd Position</label>
+              <select id="r1-second">
+                <option value="">Select team</option>
+              </select>
+            </div>
+
+            <div class="prediction-item">
+              <label for="r1-third">3rd Position</label>
+              <select id="r1-third">
+                <option value="">Select team</option>
+              </select>
+            </div>
+
+            <div class="prediction-item">
+              <label for="r1-fourth">4th Position</label>
+              <select id="r1-fourth">
+                <option value="">Select team</option>
+              </select>
+            </div>
+
+            <div class="prediction-item">
+              <label for="r1-final-winner">Predicted Final Winner</label>
+              <select id="r1-final-winner">
+                <option value="">Select team</option>
+              </select>
+            </div>
+
+            <div id="r1-penalty-preview" class="empty-state">
+              Your projected revision penalty will appear here.
+            </div>
+
+            <button type="button" id="save-r1"
+              class="primary-button">
+              Submit R1 Predictions
+            </button>
+
+            <div id="r1-saved-details"></div>
+
+          </div>
+
+        </article>
+
+      </section>
+      
       <!-- STANDINGS -->
       <section id="player-tab-standings" class="player-tab-panel hidden">
   <article class="panel">
