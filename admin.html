@@ -596,6 +596,98 @@
       </div>
     </div>
 
+
+    <!-- SEASON PREDICTIONS -->
+    <div class="scoring-section">
+      <h3>SEASON PREDICTIONS</h3>
+      <p class="muted">
+        Configure prediction deadlines and scoring for the revised
+        season predictions. P1 is used as the baseline for revision penalties.
+        Only R1 earns prediction points.
+      </p>
+
+      <div class="scoring-grid scoring-grid-two">
+
+        <div class="scoring-card">
+          <h4>Submission Lock Settings</h4>
+
+          <label>P1 Lock Match
+            <input id="season-p1-lock-match" type="number"
+              min="1" max="74" step="1" value="1" readonly required>
+          </label>
+
+          <label>R1 Lock Match
+            <input id="season-r1-lock-match" type="number"
+              min="1" max="74" step="1" value="35" readonly required>
+          </label>
+
+          <p class="muted">
+            Both lock matches must be between 1 and 74.
+            P1 must lock before R1.
+          </p>
+        </div>
+
+        <div class="scoring-card">
+          <h4>Top 4 Prediction Points</h4>
+
+          <label>Correct Team in Exact Position
+            <input id="season-top4-exact-position" type="number"
+              min="0" step="1" value="250" readonly required>
+          </label>
+
+          <label>Correct Team in Wrong Position
+            <input id="season-top4-correct-wrong-position" type="number"
+              min="0" step="1" value="100" readonly required>
+          </label>
+
+          <label>All 4 Correct — Wrong Order Bonus
+            <input id="season-top4-all-correct-wrong-order-bonus" type="number"
+              min="0" step="1" value="250" readonly required>
+          </label>
+
+          <label>All 4 Correct — Exact Order Bonus
+            <input id="season-top4-all-correct-exact-order-bonus" type="number"
+              min="0" step="1" value="500" readonly required>
+          </label>
+        </div>
+
+        <div class="scoring-card">
+          <h4>Final Winner Points</h4>
+
+          <label>Correct Final Winner
+            <input id="season-final-winner-correct" type="number"
+              min="0" step="1" value="500" readonly required>
+          </label>
+        </div>
+
+        <div class="scoring-card">
+          <h4>Revision Penalties</h4>
+
+          <label>Each Team Change in Top 4
+            <input id="season-team-change-penalty" type="number"
+              min="0" step="1" value="50" readonly required>
+          </label>
+
+          <label>Position Shuffle (One-time)
+            <input id="season-position-shuffle-penalty" type="number"
+              min="0" step="1" value="50" readonly required>
+          </label>
+
+          <label>Final Winner Change
+            <input id="season-final-winner-change-penalty" type="number"
+              min="0" step="1" value="50" readonly required>
+          </label>
+
+          <p class="muted">
+            Penalties are entered as positive values and deducted
+            from the R1 score.
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    
     <div class="scoring-actions">
       <button type="button" class="primary-button" id="edit-scoring-settings">
         Edit Point Structure
