@@ -150,6 +150,29 @@ async function loadPointsSettings() {
   }
 }
 
+// --------------------------------------------------
+// POINTS STRUCTURE EDIT MODE
+// --------------------------------------------------
+
+const editPointsButton = $("#edit-scoring-settings");
+const savePointsButton = $("#save-scoring-settings");
+
+function setPointsEditing(editing) {
+  Object.values(pointsFields).forEach(selector => {
+    const field = $(selector);
+    if (field) field.readOnly = !editing;
+  });
+
+  editPointsButton.classList.toggle("hidden", editing);
+  savePointsButton.classList.toggle("hidden", !editing);
+
+  $("#scoring-settings-message").textContent = "";
+}
+
+editPointsButton.addEventListener("click", () => {
+  setPointsEditing(true);
+});
+
 $("#scoring-settings-form").addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -194,6 +217,7 @@ $("#scoring-settings-form").addEventListener("submit", async event => {
 
     message.textContent = "Points structure saved successfully.";
     message.className = "message success";
+    setPointsEditing(false);
 
   } catch (error) {
     message.textContent = error.message;
