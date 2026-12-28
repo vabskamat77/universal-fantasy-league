@@ -117,8 +117,9 @@ return res.status(200).json({
     ? prediction.powerplay
     : null,
   powerplayUsed,
-  powerplayRemaining: Math.max(0, powerplayLimit - powerplayUsed),
-  powerplayAvailable: powerplayUsed < powerplayLimit,
+  powerplayLimit,
+powerplayRemaining: Math.max(0, powerplayLimit - powerplayUsed),
+powerplayAvailable: powerplayUsed < powerplayLimit,
   lockWinnerMomPP: fixture.lockWinnerMomPP === true,
   lockScore: fixture.lockScore === true
 });
