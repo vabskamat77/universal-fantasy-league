@@ -21,6 +21,61 @@ function isPlayoffMatch(fixture) {
   return matchNumber >= 71 && matchNumber <= 74;
 }
 
+function calculateSeasonRevisionPenalty(p1, r1, settings = {}) {
+  const teamChangeRate = Number(
+    settings.seasonTeamChangePenalty ?? 50
+  );
+
+  const positionShuffleRate = Number(
+    settings.seasonPositionShufflePenalty ?? 50
+  );
+
+  const finalWinnerChangeRate = Number(
+    settings.seasonFinalWinnerChangePenalty ?? 50
+  );
+
+  // Count teams removed from the original P1 top four.
+  const p1Teams = new Set(p1.topFour);
+  const r1Teams = new Set(r1.topFour);
+
+  const teamChanges = [...p1Teams].filter(
+    team => !r1Teams.has(team)
+  ).length;
+
+  // Detect whether any team appearing in both predictions
+  // has moved to a different finishing position.
+  const positionShuffled = p1.topFour.some((team, index) => {
+    const newPosition = r1.topFour.indexOf(team);
+
+    return newPosition !== -1 && newPosition !== index;
+  });
+
+  const finalWinnerChanged =
+    p1.finalWinner !== r1.finalWinner;
+
+  const teamChangePenalty =
+    teamChanges * teamChangeRate;
+
+  const positionShufflePenalty =
+    positionShuffled ? positionShuffleRate : 0;
+
+  const finalWinnerChangePenalty =
+    finalWinnerChanged ? finalWinnerChangeRate : 0;
+
+  return {
+    teamChanges,
+    teamChangePenalty,
+    positionShuffled,
+    positionShufflePenalty,
+    finalWinnerChanged,
+    finalWinnerChangePenalty,
+    totalPenalty:
+      teamChangePenalty +
+      positionShufflePenalty +
+      finalWinnerChangePenalty
+  };
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", process.env.ALLOWED_ORIGIN || "*");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
@@ -79,12 +134,18 @@ module.exports = async (req, res) => {
 
       // GET: Return this player's own predictions and league teams.
       if (req.method === "GET") {
-        const [seasonDoc, lockDoc, fixturesSnapshot] =
-          await Promise.all([
-            seasonRef.get(),
-            lockRef.get(),
-            db.collection("fixtures").get()
-          ]);
+
+        const pointsRef = db
+  .collection("leagueSettings")
+  .doc("points");
+
+const [seasonDoc, lockDoc, fixturesSnapshot, pointsDoc] =
+  await Promise.all([
+    seasonRef.get(),
+    lockRef.get(),
+    db.collection("fixtures").get(),
+    pointsRef.get()
+  ]);
 
         const teams = new Set();
 
@@ -98,13 +159,20 @@ module.exports = async (req, res) => {
         const locks = lockDoc.exists ? lockDoc.data() : {};
         const saved = seasonDoc.exists ? seasonDoc.data() : {};
 
-        return res.status(200).json({
-          teams: [...teams].filter(Boolean).sort(),
-          p1Locked: locks.p1Locked === true,
-          r1Locked: locks.r1Locked === true,
-          p1: saved.p1 || null,
-          r1: saved.r1 || null
-        });
+     const points = pointsDoc.exists ? pointsDoc.data() : {};
+
+return res.status(200).json({
+  teams: [...teams].filter(Boolean).sort(),
+  p1Locked: locks.p1Locked === true,
+  r1Locked: locks.r1Locked === true,
+  p1: saved.p1 || null,
+  r1: saved.r1 || null,
+  penaltySettings: {
+    teamChange: Number(points.seasonTeamChangePenalty ?? 50),
+    positionShuffle: Number(points.seasonPositionShufflePenalty ?? 50),
+    finalWinnerChange: Number(points.seasonFinalWinnerChangePenalty ?? 50)
+  }
+});
       }
 
       // POST: Submit or update P1 / R1.
@@ -164,12 +232,73 @@ module.exports = async (req, res) => {
         });
       }
 
-      // Check the administrator's lock and save atomically.
-      const savedPrediction = await db.runTransaction(async transaction => {
-        const [lockDoc, seasonDoc] = await Promise.all([
-          transaction.get(lockRef),
-          transaction.get(seasonRef)
-        ]);
+      // Check administrator locks and calculate penalties atomically.
+const pointsRef = db
+  .collection("leagueSettings")
+  .doc("points");
+
+const saveResult = await db.runTransaction(async transaction => {
+  const [lockDoc, seasonDoc, pointsDoc] = await Promise.all([
+    transaction.get(lockRef),
+    transaction.get(seasonRef),
+    transaction.get(pointsRef)
+  ]);
+
+  const locks = lockDoc.exists ? lockDoc.data() : {};
+
+  const locked = stage === "p1"
+    ? locks.p1Locked === true
+    : locks.r1Locked === true;
+
+  if (locked) {
+    throw new Error(
+      stage === "p1"
+        ? "P1 submissions are locked by the administrator."
+        : "R1 submissions are locked by the administrator."
+    );
+  }
+
+  const existing = seasonDoc.exists ? seasonDoc.data() : {};
+
+  // R1 requires an original P1 submission.
+  if (stage === "r1" && !existing.p1) {
+    throw new Error(
+      "Please submit your P1 predictions before submitting R1."
+    );
+  }
+
+  const prediction = {
+    topFour: cleanTopFour,
+    finalWinner,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  };
+
+  let penalty = null;
+
+  if (stage === "r1") {
+    const settings = pointsDoc.exists ? pointsDoc.data() : {};
+
+    penalty = calculateSeasonRevisionPenalty(
+      existing.p1,
+      prediction,
+      settings
+    );
+  }
+
+  transaction.set(
+    seasonRef,
+    {
+      playerId,
+      [stage]: prediction
+    },
+    { merge: true }
+  );
+
+  return {
+    prediction,
+    penalty
+  };
+});
 
         const locks = lockDoc.exists ? lockDoc.data() : {};
         const locked = stage === "p1"
@@ -211,12 +340,13 @@ const prediction = {
         return prediction;
       });
 
-      return res.status(200).json({
-        message: `${stage.toUpperCase()} prediction saved successfully.`,
-        stage,
-        topFour: savedPrediction.topFour,
-        finalWinner: savedPrediction.finalWinner
-      });
+    return res.status(200).json({
+  message: `${stage.toUpperCase()} prediction saved successfully.`,
+  stage,
+  topFour: saveResult.prediction.topFour,
+  finalWinner: saveResult.prediction.finalWinner,
+  penalty: saveResult.penalty
+});
     }
 
     
