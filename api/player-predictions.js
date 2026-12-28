@@ -56,6 +56,170 @@ module.exports = async (req, res) => {
       return res.status(403).json({ error: "Player account is inactive." });
     }
 
+
+    // -----------------------------------------
+    // SEASON PREDICTIONS (P1 / R1)
+    // -----------------------------------------
+
+    const seasonRequest =
+      req.method === "GET"
+        ? req.query.type === "seasonPredictions"
+        : req.body?.type === "seasonPredictions";
+
+    if (seasonRequest) {
+      const playerId = decoded.playerId;
+
+      const seasonRef = db
+        .collection("seasonPredictions")
+        .doc(playerId);
+
+      const lockRef = db
+        .collection("leagueSettings")
+        .doc("seasonPredictions");
+
+      // GET: Return this player's own predictions and league teams.
+      if (req.method === "GET") {
+        const [seasonDoc, lockDoc, fixturesSnapshot] =
+          await Promise.all([
+            seasonRef.get(),
+            lockRef.get(),
+            db.collection("fixtures").get()
+          ]);
+
+        const teams = new Set();
+
+        fixturesSnapshot.docs.forEach(doc => {
+          const fixture = doc.data();
+
+          if (fixture.team1) teams.add(String(fixture.team1).trim());
+          if (fixture.team2) teams.add(String(fixture.team2).trim());
+        });
+
+        const locks = lockDoc.exists ? lockDoc.data() : {};
+        const saved = seasonDoc.exists ? seasonDoc.data() : {};
+
+        return res.status(200).json({
+          teams: [...teams].filter(Boolean).sort(),
+          p1Locked: locks.p1Locked === true,
+          r1Locked: locks.r1Locked === true,
+          p1: saved.p1 || null,
+          r1: saved.r1 || null
+        });
+      }
+
+      // POST: Submit or update P1 / R1.
+      const body = req.body || {};
+      const stage = String(body.stage || "").toLowerCase();
+
+      if (!["p1", "r1"].includes(stage)) {
+        return res.status(400).json({
+          error: "Select a valid prediction stage."
+        });
+      }
+
+      const topFour = body.topFour;
+      const finalWinner = String(body.finalWinner || "").trim();
+
+      if (
+        !Array.isArray(topFour) ||
+        topFour.length !== 4 ||
+        topFour.some(team => typeof team !== "string" || !team.trim())
+      ) {
+        return res.status(400).json({
+          error: "Select all four teams in finishing order."
+        });
+      }
+
+      const cleanTopFour = topFour.map(team => team.trim());
+
+      if (new Set(cleanTopFour).size !== 4) {
+        return res.status(400).json({
+          error: "Each of the four positions must have a different team."
+        });
+      }
+
+      if (!finalWinner) {
+        return res.status(400).json({
+          error: "Select your predicted Final winner."
+        });
+      }
+
+      // Verify selections against the actual league teams.
+      const fixturesSnapshot = await db.collection("fixtures").get();
+      const validTeams = new Set();
+
+      fixturesSnapshot.docs.forEach(doc => {
+        const fixture = doc.data();
+
+        if (fixture.team1) validTeams.add(String(fixture.team1).trim());
+        if (fixture.team2) validTeams.add(String(fixture.team2).trim());
+      });
+
+      if (
+        cleanTopFour.some(team => !validTeams.has(team)) ||
+        !validTeams.has(finalWinner)
+      ) {
+        return res.status(400).json({
+          error: "One or more selected teams are not valid league teams."
+        });
+      }
+
+      // Check the administrator's lock and save atomically.
+      const savedPrediction = await db.runTransaction(async transaction => {
+        const [lockDoc, seasonDoc] = await Promise.all([
+          transaction.get(lockRef),
+          transaction.get(seasonRef)
+        ]);
+
+        const locks = lockDoc.exists ? lockDoc.data() : {};
+        const locked = stage === "p1"
+          ? locks.p1Locked === true
+          : locks.r1Locked === true;
+
+        if (locked) {
+          throw new Error(
+            stage === "p1"
+              ? "P1 submissions are locked by the administrator."
+              : "R1 submissions are locked by the administrator."
+          );
+        }
+
+        const existing = seasonDoc.exists ? seasonDoc.data() : {};
+
+// R1 requires an original P1 submission.
+if (stage === "r1" && !existing.p1) {
+  throw new Error(
+    "Please submit your P1 predictions before submitting R1."
+  );
+}
+
+const prediction = {
+          topFour: cleanTopFour,
+          finalWinner,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        };
+
+        transaction.set(
+          seasonRef,
+          {
+            playerId,
+            [stage]: prediction
+          },
+          { merge: true }
+        );
+
+        return prediction;
+      });
+
+      return res.status(200).json({
+        message: `${stage.toUpperCase()} prediction saved successfully.`,
+        stage,
+        topFour: savedPrediction.topFour,
+        finalWinner: savedPrediction.finalWinner
+      });
+    }
+
+    
     const matchId = String(
       req.method === "GET"
         ? req.query.matchId || ""
@@ -339,12 +503,15 @@ if (powerplayUsed >= powerplayLimit) {
   } catch (error) {
     console.error("Player prediction error:", error);
 
-    if (
-      error.message === "Invalid match date." ||
-      error.message === "Invalid match start time."
-    ) {
-      return res.status(400).json({ error: error.message });
-    }
+   if (
+  error.message === "Invalid match date." ||
+  error.message === "Invalid match start time." ||
+  error.message === "P1 submissions are locked by the administrator." ||
+  error.message === "R1 submissions are locked by the administrator." ||
+  error.message === "Please submit your P1 predictions before submitting R1."
+) {
+  return res.status(400).json({ error: error.message });
+}
 
     return res.status(500).json({
       error: "Unable to process your prediction right now."
