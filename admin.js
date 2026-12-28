@@ -17,21 +17,40 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const $ = selector => document.querySelector(selector);
 
+
 async function api(path, options = {}) {
   const token = await auth.currentUser.getIdToken();
-  const response = await fetch(`${API_BASE}${path}`, {
+
+  const requestOptions = {
     ...options,
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
       ...(options.headers || {})
     }
-  });
+  };
+
+  if (
+    options.body &&
+    typeof options.body !== "string"
+  ) {
+    requestOptions.body = JSON.stringify(options.body);
+  }
+
+  const response = await fetch(
+    `${API_BASE}${path}`,
+    requestOptions
+  );
 
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Request failed.");
+
+  if (!response.ok) {
+    throw new Error(data.error || "Request failed.");
+  }
+
   return data;
 }
+
 
 // --------------------------------------------------
 // SEASON PREDICTIONS - MANUAL LOCK MANAGEMENT
