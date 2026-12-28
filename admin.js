@@ -471,6 +471,7 @@ async function loadPlayers() {
 // --------------------------------------------------
 
 let scoringData = null;
+let scoringSquads = [];
 let selectedScoringFixture = null;
 let predictionEditing = false;
 
@@ -561,6 +562,8 @@ async function loadPlayerScoringData(playerId) {
 
   try {
     scoringData = await api("/api/admin/scoring");
+    const fixtureSettings = await api("/api/admin/fixture-settings");
+    scoringSquads = fixtureSettings.squads || [];
 
     const completed = getCompletedScoringFixtures();
 
