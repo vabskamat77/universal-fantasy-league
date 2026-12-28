@@ -180,95 +180,68 @@
              <option value="No Result">No Result</option>
 </select>
 
-          <!-- RESULT FIELDS -->
-          <div id="match-result-fields" hidden>
+         <!-- RESULT FIELDS -->
+<div id="match-result-fields" hidden>
 
-            <h3>Match Result</h3>
+  <h3>Match Result</h3>
 
-            <label for="winning-team">Winning team</label>
-            <select id="winning-team">
-              <option value="">Not entered</option>
-            </select>
+  <label for="winning-team">Winning team</label>
+  <select id="winning-team">
+    <option value="">Not entered</option>
+  </select>
 
-            <label for="result-description">Result description</label>
-            <input id="result-description" maxlength="150"
-              placeholder="e.g. Won by 5 wickets">
+  <h3>1st Innings Score</h3>
 
-            <h3>Match Score</h3>
+  <label for="innings1-team">Batting team</label>
+  <select id="innings1-team">
+    <option value="">Select team</option>
+  </select>
 
-            <h4>1st Innings</h4>
+  <label for="innings1-runs">Runs</label>
+  <input id="innings1-runs" type="number" min="0">
 
-            <label for="innings1-team">Batting team</label>
-            <select id="innings1-team">
-              <option value="">Select team</option>
-            </select>
+  <h3>Man of the Match</h3>
 
-            <label for="innings1-runs">Runs</label>
-            <input id="innings1-runs" type="number" min="0">
-
-            <label for="innings1-wickets">Wickets</label>
-            <input id="innings1-wickets" type="number" min="0" max="10">
-
-            <label for="innings1-overs">Overs</label>
-            <input id="innings1-overs" type="text" placeholder="20.0">
-
-            <h4>2nd Innings</h4>
-
-            <label for="innings2-team">Batting team</label>
-            <select id="innings2-team">
-              <option value="">Select team</option>
-            </select>
-
-            <label for="innings2-runs">Runs</label>
-            <input id="innings2-runs" type="number" min="0">
-
-            <label for="innings2-wickets">Wickets</label>
-            <input id="innings2-wickets" type="number" min="0" max="10">
-
-            <label for="innings2-overs">Overs</label>
-            <input id="innings2-overs" type="text" placeholder="20.0">
-
-            <h3>Man of the Match</h3>
-
-            <label for="man-of-match">Player name</label>
-            <select id="man-of-match">
-              <option value="">Select player</option>
-            </select>
-
-<!-- IMPACT PLAYER RESULTS - PLAYOFFS ONLY -->
-<div id="impact-player-result-fields" class="hidden">
-
-  <h3>Actual Impact Players</h3>
-
-  <h4>Team 1 Impact Player</h4>
-
-  <label for="impact-player1">Player name</label>
-  <select id="impact-player1">
+  <label for="man-of-match">Player name</label>
+  <select id="man-of-match">
     <option value="">Select player</option>
   </select>
 
-  <label for="impact-player1-runs">Runs scored</label>
-  <input id="impact-player1-runs" type="number" min="0">
+  <!-- IMPACT PLAYER RESULTS - PLAYOFFS ONLY -->
+  <div id="impact-player-result-fields" class="hidden">
 
-  <label for="impact-player1-wickets">Wickets taken</label>
-  <input id="impact-player1-wickets" type="number" min="0" max="10">
+    <h3>Actual Impact Players</h3>
 
-  <h4>Team 2 Impact Player</h4>
+    <h4>Team 1 Impact Player</h4>
 
-  <label for="impact-player2">Player name</label>
-  <select id="impact-player2">
-    <option value="">Select player</option>
-  </select>
+    <label for="impact-player1">Player name</label>
+    <select id="impact-player1">
+      <option value="">Select player</option>
+    </select>
 
-  <label for="impact-player2-runs">Runs scored</label>
-  <input id="impact-player2-runs" type="number" min="0">
+    <label for="impact-player1-runs">Runs scored</label>
+    <input id="impact-player1-runs" type="number" min="0">
 
-  <label for="impact-player2-wickets">Wickets taken</label>
-  <input id="impact-player2-wickets" type="number" min="0" max="10">
+    <label for="impact-player1-wickets">Wickets taken</label>
+    <input id="impact-player1-wickets" type="number" min="0" max="10">
+
+    <h4>Team 2 Impact Player</h4>
+
+    <label for="impact-player2">Player name</label>
+    <select id="impact-player2">
+      <option value="">Select player</option>
+    </select>
+
+    <label for="impact-player2-runs">Runs scored</label>
+    <input id="impact-player2-runs" type="number" min="0">
+
+    <label for="impact-player2-wickets">Wickets taken</label>
+    <input id="impact-player2-wickets" type="number" min="0" max="10">
+
+  </div>
 
 </div>
-            
-          </div>
+ 
 
           <button class="primary-button" type="submit"
             id="save-fixture-button">Save Match</button>
