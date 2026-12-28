@@ -1255,7 +1255,9 @@ const settingEditors = {
     message: "#team-settings-message",
     save: "#save-team-button",
     cancel: "#cancel-team-edit",
-    label: "Team"
+    addButton: "#toggle-add-team",
+    label: "Team",
+    addLabel: "Add Team"
   },
   venues: {
     form: "#venue-settings-form",
@@ -1264,7 +1266,9 @@ const settingEditors = {
     message: "#venue-settings-message",
     save: "#save-venue-button",
     cancel: "#cancel-venue-edit",
-    label: "Venue"
+    addButton: "#toggle-add-venue",
+    label: "Venue",
+    addLabel: "Add Venue"
   },
   startTimes: {
     form: "#time-settings-form",
@@ -1273,7 +1277,9 @@ const settingEditors = {
     message: "#time-settings-message",
     save: "#save-time-button",
     cancel: "#cancel-time-edit",
-    label: "Start time"
+    addButton: "#toggle-add-time",
+    label: "Start time",
+    addLabel: "Add Start Time"
   }
 };
 
@@ -1367,14 +1373,24 @@ function renderSimpleSettings(type) {
     name.textContent = settingValue(item, type);
     name.style.flex = "1";
 
-    const edit = makeActionButton("Edit", "quiet-button", () => {
-      editing[type] = item.id;
-      $(config.input).value = settingValue(item, type);
-      $(config.save).textContent = "Update";
-      $(config.cancel).classList.remove("hidden");
-      $(config.message).textContent = "";
-    });
+   const edit = makeActionButton("Edit", "quiet-button", () => {
+  editing[type] = item.id;
 
+  $(config.input).value = settingValue(item, type);
+  $(config.save).textContent = "Update";
+  $(config.cancel).classList.remove("hidden");
+  $(config.message).textContent = "";
+  $(config.message).className = "message";
+
+  $(config.form).classList.remove("hidden");
+  $(config.form).scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+
+  $(config.input).focus();
+});
+    
     const remove = makeActionButton("Delete", "quiet-button", async () => {
       if (!confirm(`Delete this ${config.label.toLowerCase()}?`)) return;
 
@@ -1475,6 +1491,28 @@ function renderSettings() {
 // --------------------------------------------------
 
 Object.entries(settingEditors).forEach(([type, config]) => {
+
+  // Open Add form
+  $(config.addButton).addEventListener("click", () => {
+    editing[type] = null;
+
+    $(config.form).reset();
+    $(config.save).textContent = config.addLabel;
+    $(config.cancel).classList.add("hidden");
+
+    $(config.message).textContent = "";
+    $(config.message).className = "message";
+
+    $(config.form).classList.remove("hidden");
+    $(config.form).scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+
+    $(config.input).focus();
+  });
+
+  // Save or update
   $(config.form).addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -1483,10 +1521,13 @@ Object.entries(settingEditors).forEach(([type, config]) => {
     const value = $(config.input).value.trim();
 
     message.textContent = "";
+    message.className = "message";
     button.disabled = true;
 
     try {
-      if (!value) throw new Error(`Enter a ${config.label.toLowerCase()}.`);
+      if (!value) {
+        throw new Error(`Enter a ${config.label.toLowerCase()}.`);
+      }
 
       await api("/api/admin/fixture-settings", {
         method: editing[type] ? "PUT" : "POST",
@@ -1499,27 +1540,38 @@ Object.entries(settingEditors).forEach(([type, config]) => {
 
       editing[type] = null;
       $(config.form).reset();
-      button.textContent = "Save";
+      $(config.form).classList.add("hidden");
+
+      button.textContent = config.addLabel;
       $(config.cancel).classList.add("hidden");
 
       message.textContent = `${config.label} saved successfully.`;
       message.className = "message success";
 
       await loadSettings();
+
     } catch (error) {
       message.textContent = error.message;
+      message.className = "message";
     } finally {
       button.disabled = false;
     }
   });
 
+  // Cancel Add or Edit
   $(config.cancel).addEventListener("click", () => {
     editing[type] = null;
+
     $(config.form).reset();
-    $(config.save).textContent = "Save";
+    $(config.form).classList.add("hidden");
+
+    $(config.save).textContent = config.addLabel;
     $(config.cancel).classList.add("hidden");
+
     $(config.message).textContent = "";
+    $(config.message).className = "message";
   });
+
 });
 
 // --------------------------------------------------
