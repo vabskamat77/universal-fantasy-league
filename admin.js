@@ -121,6 +121,24 @@ const pointsFields = {
   // Shared Powerplay settings
   powerplayLimit: "#powerplay-limit",
   powerplayMultiplier: "#powerplay-multiplier"
+
+// Season Predictions
+seasonP1LockMatch: "#season-p1-lock-match",
+seasonR1LockMatch: "#season-r1-lock-match",
+
+seasonTop4ExactPosition: "#season-top4-exact-position",
+seasonTop4CorrectWrongPosition: "#season-top4-correct-wrong-position",
+seasonTop4AllCorrectWrongOrderBonus:
+  "#season-top4-all-correct-wrong-order-bonus",
+seasonTop4AllCorrectExactOrderBonus:
+  "#season-top4-all-correct-exact-order-bonus",
+
+seasonFinalWinnerCorrect: "#season-final-winner-correct",
+
+seasonTeamChangePenalty: "#season-team-change-penalty",
+seasonPositionShufflePenalty: "#season-position-shuffle-penalty",
+seasonFinalWinnerChangePenalty: "#season-final-winner-change-penalty"
+  
 };
 
 async function loadPointsSettings() {
@@ -202,13 +220,48 @@ $("#scoring-settings-form").addEventListener("submit", async event => {
     });
 
     if (
-      !Number.isInteger(settings.powerplayLimit) ||
-      settings.powerplayLimit < 0 ||
-      !Number.isInteger(settings.powerplayMultiplier) ||
-      settings.powerplayMultiplier < 1
-    ) {
-      throw new Error("Enter a valid Powerplay limit and multiplier.");
-    }
+  !Number.isInteger(settings.powerplayLimit) ||
+  !Number.isInteger(settings.powerplayMultiplier) ||
+  settings.powerplayLimit < 0 ||
+  settings.powerplayMultiplier < 1
+) {
+  throw new Error("Invalid Powerplay settings.");
+}
+
+// Validate Season Predictions lock matches
+if (
+  !Number.isInteger(settings.seasonP1LockMatch) ||
+  settings.seasonP1LockMatch < 1 ||
+  settings.seasonP1LockMatch > 74 ||
+  !Number.isInteger(settings.seasonR1LockMatch) ||
+  settings.seasonR1LockMatch < 1 ||
+  settings.seasonR1LockMatch > 74 ||
+  settings.seasonP1LockMatch >= settings.seasonR1LockMatch
+) {
+  throw new Error(
+    "Season Predictions: lock matches must be between 1 and 74, and P1 must lock before R1."
+  );
+}
+
+// Validate Season Predictions points and penalties
+const seasonNonNegativeFields = [
+  "seasonTop4ExactPosition",
+  "seasonTop4CorrectWrongPosition",
+  "seasonTop4AllCorrectWrongOrderBonus",
+  "seasonTop4AllCorrectExactOrderBonus",
+  "seasonFinalWinnerCorrect",
+  "seasonTeamChangePenalty",
+  "seasonPositionShufflePenalty",
+  "seasonFinalWinnerChangePenalty"
+];
+
+for (const key of seasonNonNegativeFields) {
+  if (!Number.isInteger(settings[key]) || settings[key] < 0) {
+    throw new Error(
+      "Season Predictions points and penalties must be non-negative whole numbers."
+    );
+  }
+}
 
     await api("/api/admin/points", {
       method: "PUT",
