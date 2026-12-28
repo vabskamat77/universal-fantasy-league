@@ -1157,6 +1157,191 @@ resultsPlayerSelect.addEventListener(
 // LOAD PLAYER DASHBOARD
 // ------------------------------
 
+let availableFixtures = [];
+
+async function displaySelectedFixture(fixture) {
+  if (!fixture) return;
+
+  currentFixture = fixture;
+
+  const matchTitle = document.querySelector("#match-title");
+  const matchDetails = document.querySelector("#match-details");
+  const matchMessage = document.querySelector("#match-message");
+  const predictionMessage = document.querySelector("#prediction-message");
+
+  const squads = fixture.squads || {};
+
+  predictionMessage.textContent = "";
+  matchMessage.textContent = "";
+
+  document.querySelector("#prediction-section").classList.remove("hidden");
+
+  // Clear previous match's saved prediction displays.
+  [
+    ["saved-winner", "save-winner", "prediction-winner"],
+    ["saved-mom", "save-mom", "prediction-mom"],
+    ["saved-impact-player", "save-impact-player", "prediction-impact-player"],
+    ["saved-score", "save-score", "prediction-score"],
+    ["saved-powerplay", "save-powerplay", "prediction-powerplay"]
+  ].forEach(([displayId, buttonId, inputId]) => {
+    document.querySelector(`#${displayId}`).textContent = "";
+    document.querySelector(`#${buttonId}`).textContent = "Submit";
+
+    const input = document.querySelector(`#${inputId}`);
+
+    if (input.type === "checkbox") {
+      input.checked = false;
+    } else {
+      input.value = "";
+    }
+  });
+
+  // Reset lock states before loading the selected match.
+  winnerLocked = true;
+  momLocked = true;
+  impactPlayerLocked = true;
+  powerplayLocked = true;
+
+  adminWinnerMomPPLocked = false;
+  adminScoreLocked = false;
+
+  // Display selected match.
+  matchTitle.textContent =
+    `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
+
+  matchDetails.textContent =
+    `${fixture.date} · ${fixture.venue}`;
+
+  const times = formatMatchTimes(fixture.startTimestamp);
+
+  document.querySelector("#match-ist-time").textContent =
+    `${times.istTime} IST`;
+
+  document.querySelector("#match-local-time").textContent =
+    `Local time: ${times.localTime}`;
+
+  // Populate winner dropdown.
+  const winnerSelect = document.querySelector("#prediction-winner");
+
+  winnerSelect.innerHTML =
+    '<option value="">Select winning team</option>';
+
+  [fixture.team1, fixture.team2].forEach(team => {
+    const option = document.createElement("option");
+    option.value = team;
+    option.textContent = team;
+    winnerSelect.appendChild(option);
+  });
+
+  // Populate Man of the Match dropdown.
+  const momSelect = document.querySelector("#prediction-mom");
+
+  momSelect.innerHTML = '<option value="">Select player</option>';
+
+  [
+    { team: fixture.team1, players: squads.team1 || [] },
+    { team: fixture.team2, players: squads.team2 || [] }
+  ].forEach(group => {
+    const optgroup = document.createElement("optgroup");
+    optgroup.label = group.team;
+
+    group.players.forEach(player => {
+      const option = document.createElement("option");
+      option.value = player;
+      option.textContent = player;
+      optgroup.appendChild(option);
+    });
+
+    momSelect.appendChild(optgroup);
+  });
+
+  // Populate Impact Player dropdown.
+  const impactSelect = document.querySelector("#prediction-impact-player");
+
+  impactSelect.innerHTML =
+    '<option value="">Select Impact Player</option>';
+
+  [
+    { team: fixture.team1, players: squads.team1 || [] },
+    { team: fixture.team2, players: squads.team2 || [] }
+  ].forEach(group => {
+    const optgroup = document.createElement("optgroup");
+    optgroup.label = group.team;
+
+    group.players.forEach(player => {
+      const option = document.createElement("option");
+      option.value = player;
+      option.textContent = player;
+      optgroup.appendChild(option);
+    });
+
+    impactSelect.appendChild(optgroup);
+  });
+
+  // Show Impact Player prediction only for playoff matches (71–74).
+  const isPlayoffMatch =
+    Number(fixture.matchNumber) >= 71 &&
+    Number(fixture.matchNumber) <= 74;
+
+  document
+    .querySelector("#impact-player-section")
+    .classList.toggle("hidden", !isPlayoffMatch);
+
+  // Disable all prediction controls while loading this match.
+  document.querySelectorAll(
+    "#prediction-form button, #prediction-form input, #prediction-form select"
+  ).forEach(control => {
+    control.disabled = true;
+  });
+
+  // Load this match's saved predictions and lock states.
+  await loadWinnerPrediction(fixture);
+  await loadMomPrediction(fixture);
+
+  if (isPlayoffMatch) {
+    await loadImpactPlayerPrediction(fixture);
+  } else {
+    impactSelect.disabled = true;
+    document.querySelector("#save-impact-player").disabled = true;
+  }
+
+  await loadScorePrediction(fixture);
+  await loadPowerplayPrediction(fixture);
+
+  matchMessage.textContent =
+    `Match ${fixture.matchNumber} selected. Your predictions are loaded.`;
+}
+
+
+// Future Matches button.
+document
+  .querySelector("#future-matches-button")
+  .addEventListener("click", () => {
+    const dropdown = document.querySelector("#future-matches-dropdown");
+
+    dropdown.classList.toggle("hidden");
+  });
+
+
+// Future Matches dropdown selection.
+document
+  .querySelector("#future-match-select")
+  .addEventListener("change", async event => {
+    const fixture = availableFixtures.find(
+      item => item.id === event.target.value
+    );
+
+    if (!fixture) return;
+
+    document
+      .querySelector("#future-matches-dropdown")
+      .classList.add("hidden");
+
+    await displaySelectedFixture(fixture);
+  });
+
+
+// Main dashboard loader.
 async function loadDashboard() {
   const user = auth.currentUser;
 
@@ -1193,13 +1378,49 @@ async function loadDashboard() {
 
     sessionStorage.setItem("uflPlayerName", playerName);
     showDashboard(playerName);
-    
+
     await loadPastResultsOptions();
 
-    const fixture = result.nextFixture;
+    // Use all available Scheduled matches.
+    availableFixtures = Array.isArray(result.fixtures)
+      ? result.fixtures
+      : (result.nextFixture
+          ? [{ ...result.nextFixture, squads: result.squads || {} }]
+          : []);
 
-    if (!fixture) {
+    // Sort by match number.
+    availableFixtures.sort(
+      (a, b) => Number(a.matchNumber) - Number(b.matchNumber)
+    );
+
+    const futureButton = document.querySelector("#future-matches-button");
+    const futureDropdown = document.querySelector("#future-matches-dropdown");
+    const futureSelect = document.querySelector("#future-match-select");
+
+    futureSelect.innerHTML =
+      '<option value="">Select match</option>';
+
+    availableFixtures.forEach(fixture => {
+      const option = document.createElement("option");
+
+      option.value = fixture.id;
+      option.textContent =
+        `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
+
+      futureSelect.appendChild(option);
+    });
+
+    // Show Future Matches only when multiple matches are available.
+    futureButton.classList.toggle(
+      "hidden",
+      availableFixtures.length <= 1
+    );
+
+    futureDropdown.classList.add("hidden");
+
+    if (availableFixtures.length === 0) {
       currentFixture = null;
+
       matchTitle.textContent = "No upcoming match";
       matchDetails.textContent =
         "There are currently no scheduled upcoming fixtures.";
@@ -1213,114 +1434,12 @@ async function loadDashboard() {
       return;
     }
 
-    currentFixture = fixture;
+    // Default to the lowest match number.
+    const defaultFixture = availableFixtures[0];
 
-    document.querySelector("#prediction-section").classList.remove("hidden");
+    futureSelect.value = defaultFixture.id;
 
-    matchTitle.textContent =
-      `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
-
-    matchDetails.textContent =
-      `${fixture.date} · ${fixture.venue}`;
-
-    const times = formatMatchTimes(fixture.startTimestamp);
-
-    document.querySelector("#match-ist-time").textContent =
-      `${times.istTime} IST`;
-
-    document.querySelector("#match-local-time").textContent =
-      `Local time: ${times.localTime}`;
-
-    // Populate winner dropdown
-    const winnerSelect = document.querySelector("#prediction-winner");
-
-    winnerSelect.innerHTML =
-      '<option value="">Select winning team</option>';
-
-    [fixture.team1, fixture.team2].forEach(team => {
-      const option = document.createElement("option");
-      option.value = team;
-      option.textContent = team;
-      winnerSelect.appendChild(option);
-    });
-
-    // Populate Man of the Match dropdown
-    const momSelect = document.querySelector("#prediction-mom");
-
-    momSelect.innerHTML = '<option value="">Select player</option>';
-
-    const squads = result.squads || {};
-
-    [
-      { team: fixture.team1, players: squads.team1 || [] },
-      { team: fixture.team2, players: squads.team2 || [] }
-    ].forEach(group => {
-      const optgroup = document.createElement("optgroup");
-      optgroup.label = group.team;
-
-      group.players.forEach(player => {
-        const option = document.createElement("option");
-        option.value = player;
-        option.textContent = player;
-        optgroup.appendChild(option);
-      });
-
-      momSelect.appendChild(optgroup);
-    });
-
-    // Populate Impact Player dropdown
-const impactSelect = document.querySelector("#prediction-impact-player");
-
-impactSelect.innerHTML =
-  '<option value="">Select Impact Player</option>';
-
-[
-  { team: fixture.team1, players: squads.team1 || [] },
-  { team: fixture.team2, players: squads.team2 || [] }
-].forEach(group => {
-  const optgroup = document.createElement("optgroup");
-  optgroup.label = group.team;
-
-  group.players.forEach(player => {
-    const option = document.createElement("option");
-    option.value = player;
-    option.textContent = player;
-    optgroup.appendChild(option);
-  });
-
-  impactSelect.appendChild(optgroup);
-});
-
-  // Show Impact Player prediction only for playoff matches (71–74)
-const isPlayoffMatch =
-  Number(fixture.matchNumber) >= 71 &&
-  Number(fixture.matchNumber) <= 74;
-
-document
-  .querySelector("#impact-player-section")
-  .classList.toggle("hidden", !isPlayoffMatch);
-    
-    // Disable all prediction controls first.
-    document.querySelectorAll(
-      "#prediction-form button, #prediction-form input, #prediction-form select"
-    ).forEach(control => {
-      control.disabled = true;
-    });
-
-    // Enable winner, Man of the Match predictions, Impact player, Score and powerplay
-await loadWinnerPrediction(fixture);
-await loadMomPrediction(fixture);
-
-if (isPlayoffMatch) {
-  await loadImpactPlayerPrediction(fixture);
-}
-
-await loadScorePrediction(fixture);
-await loadPowerplayPrediction(fixture);
-    
-
-    matchMessage.textContent =
-      "Your upcoming match details are loaded.";
+    await displaySelectedFixture(defaultFixture);
 
     dashboardLoaded = true;
 
