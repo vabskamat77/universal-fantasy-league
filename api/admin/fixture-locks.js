@@ -1,3 +1,4 @@
+
 const { getAdmin } = require("../_lib/firebaseAdmin");
 
 async function requireAdmin(req, admin) {
@@ -28,13 +29,16 @@ module.exports = async function handler(req, res) {
     "Access-Control-Allow-Headers",
     "Content-Type, Authorization"
   );
-  res.setHeader("Access-Control-Allow-Methods", "PUT, OPTIONS");
+  res.setHeader(
+    "Access-Control-Allow-Methods",
+    "GET, PUT, OPTIONS"
+  );
 
   if (req.method === "OPTIONS") {
     return res.status(204).end();
   }
 
-  if (req.method !== "PUT") {
+  if (!["GET", "PUT"].includes(req.method)) {
     return res.status(405).json({
       error: "Method not allowed"
     });
@@ -47,7 +51,66 @@ module.exports = async function handler(req, res) {
     const db = admin.firestore();
     const FieldValue = admin.firestore.FieldValue;
 
+    // GET: Retrieve Season Predictions lock statuses.
+    if (req.method === "GET") {
+      const settingsRef = db
+        .collection("leagueSettings")
+        .doc("seasonPredictions");
+
+      const snapshot = await settingsRef.get();
+      const settings = snapshot.exists
+        ? snapshot.data()
+        : {};
+
+      return res.status(200).json({
+        p1Locked: settings.p1Locked === true,
+        r1Locked: settings.r1Locked === true
+      });
+    }
+
     const body = req.body || {};
+
+    // Season Predictions manual lock handling.
+    if (body.type === "seasonPrediction") {
+      const stage = String(body.stage || "").trim().toLowerCase();
+      const locked = body.locked;
+
+      if (!["p1", "r1"].includes(stage)) {
+        return res.status(400).json({
+          error: "Stage must be either p1 or r1."
+        });
+      }
+
+      if (typeof locked !== "boolean") {
+        return res.status(400).json({
+          error: "Lock status must be true or false."
+        });
+      }
+
+      const field = stage === "p1"
+        ? "p1Locked"
+        : "r1Locked";
+
+      const settingsRef = db
+        .collection("leagueSettings")
+        .doc("seasonPredictions");
+
+      await settingsRef.set({
+        [field]: locked,
+        updatedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      const updatedSnapshot = await settingsRef.get();
+      const settings = updatedSnapshot.data() || {};
+
+      return res.status(200).json({
+        success: true,
+        p1Locked: settings.p1Locked === true,
+        r1Locked: settings.r1Locked === true
+      });
+    }
+
+    // Existing fixture lock handling.
     const id = String(body.id || "").trim();
     const field = String(body.field || "").trim();
     const locked = body.locked;
@@ -220,7 +283,7 @@ module.exports = async function handler(req, res) {
     }
 
     return res.status(500).json({
-      error: "Unable to update fixture lock."
+      error: "Unable to update lock."
     });
   }
 };
