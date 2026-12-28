@@ -68,11 +68,13 @@ module.exports = async (req, res) => {
     const [
       playersSnapshot,
       fixturesSnapshot,
-      scoresSnapshot
+      scoresSnapshot,
+      powerplaySnapshot
     ] = await Promise.all([
       db.collection("players").get(),
       db.collection("fixtures").get(),
-      db.collection("playerScores").get()
+      db.collection("playerScores").get(),
+      db.collection("playerPowerplayUsage").get()
     ]);
 
     // Use all completed fixtures, matching Admin Standings.
@@ -91,6 +93,12 @@ module.exports = async (req, res) => {
     );
 
     const scores = scoresSnapshot.docs.map(doc => doc.data());
+    const powerplayUsageByPlayer = new Map(
+  powerplaySnapshot.docs.map(doc => [
+    doc.id,
+    Number(doc.data().usedCount || 0)
+  ])
+);
 
     // Calculate aggregate standings for every player.
     const rows = playersSnapshot.docs
@@ -121,14 +129,15 @@ module.exports = async (req, res) => {
         ).length;
 
         return {
-          id: doc.id,
-          name: player.name || "",
-          active: player.active === true,
-          totalPoints,
-          bingo,
-          mom,
-          wins
-        };
+  id: doc.id,
+  name: player.name || "",
+  active: player.active === true,
+  totalPoints,
+  bingo,
+  mom,
+  wins,
+  powerplayUsed: powerplayUsageByPlayer.get(doc.id) || 0
+};
       })
       .filter(player => player.name);
 
@@ -149,7 +158,8 @@ module.exports = async (req, res) => {
         totalPoints: player.totalPoints,
         bingo: player.bingo,
         mom: player.mom,
-        wins: player.wins
+        wins: player.wins,
+        powerplayUsed: player.powerplayUsed
       })),
       lastCompletedMatch: completedFixtures.length
         ? completedFixtures[completedFixtures.length - 1].matchNumber
