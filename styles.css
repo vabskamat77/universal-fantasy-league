@@ -385,3 +385,13 @@ select optgroup {
     grid-template-columns: 1fr;
   }
 }
+#future-matches-button {
+  background: #101b35;
+  color: #ffffff;
+  border-color: #101b35;
+}
+
+#future-matches-button:hover {
+  background: #1d3557;
+  border-color: #1d3557;
+}
