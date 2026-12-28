@@ -759,12 +759,28 @@ const mom = createPredictionSelect(
   const fields = [winner, mom, predictedScore];
 
   if (isPlayoffMatch) {
-    const impactPlayer = createPredictionField(
-      "Predicted Impact Player",
-      "text",
-      prediction.impactPlayer || "",
-      "impactPlayer"
-    );
+    const impactPlayerNames = scoringSquads
+  .filter(player =>
+    player.team === fixture.team1 ||
+    player.team === fixture.team2
+  )
+  .map(player => player.name);
+
+const uniqueImpactPlayerNames = [...new Set(impactPlayerNames)];
+
+if (
+  prediction.impactPlayer &&
+  !uniqueImpactPlayerNames.includes(prediction.impactPlayer)
+) {
+  uniqueImpactPlayerNames.push(prediction.impactPlayer);
+}
+
+const impactPlayer = createPredictionSelect(
+  "Predicted Impact Player",
+  uniqueImpactPlayerNames,
+  prediction.impactPlayer || "",
+  "impactPlayer"
+);
 
     fields.push(impactPlayer);
   }
