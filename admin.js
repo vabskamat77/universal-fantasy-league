@@ -120,7 +120,7 @@ const pointsFields = {
 
   // Shared Powerplay settings
   powerplayLimit: "#powerplay-limit",
-  powerplayMultiplier: "#powerplay-multiplier"
+  powerplayMultiplier: "#powerplay-multiplier",
 
 // Season Predictions
 seasonP1LockMatch: "#season-p1-lock-match",
