@@ -1731,8 +1731,9 @@ $("#match-team2").addEventListener("change", () => {
 // --------------------------------------------------
 
 function toggleMatchResultFields() {
-  $("#match-result-fields").hidden =
-    $("#match-status").value !== "Completed";
+  const status = $("#match-status").value.trim();
+
+  $("#match-result-fields").hidden = status !== "Completed";
 }
 
 function toggleImpactPlayerResultFields() {
