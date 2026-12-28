@@ -1508,8 +1508,8 @@ Object.entries(settingEditors).forEach(([type, config]) => {
     editing[type] = null;
 
     $(config.form).reset();
-    $(config.save).textContent = config.addLabel;
-    $(config.cancel).classList.add("hidden");
+ $(config.save).textContent = config.addLabel;
+$(config.cancel).classList.remove("hidden");
 
     $(config.message).textContent = "";
     $(config.message).className = "message";
