@@ -131,6 +131,96 @@ function showLogin() {
   loginView.classList.remove("hidden");
 }
 
+
+// ------------------------------
+// CURRENT PLAYER STANDINGS
+// ------------------------------
+
+async function loadStandings() {
+  const content = document.querySelector("#standings-content");
+
+  content.textContent = "Loading current standings...";
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-standings`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load standings.");
+    }
+
+    content.innerHTML = "";
+
+    if (!result.lastCompletedMatch || !result.standings?.length) {
+      content.textContent =
+        "Standings will appear here once match points are published.";
+      return;
+    }
+
+    const heading = document.createElement("h4");
+    heading.textContent =
+      `Standings after Match ${result.lastCompletedMatch}`;
+    content.appendChild(heading);
+
+    const table = document.createElement("table");
+    table.className = "standings-table";
+
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+
+    ["Rank", "Player", "Points", "Bingo", "MOM", "Wins"].forEach(label => {
+      const th = document.createElement("th");
+      th.textContent = label;
+      headerRow.appendChild(th);
+    });
+
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+
+    result.standings.forEach(player => {
+      const row = document.createElement("tr");
+
+      const values = [
+        player.rank,
+        player.active ? player.name : `${player.name} (Inactive)`,
+        player.totalPoints,
+        player.bingo,
+        player.mom,
+        player.wins
+      ];
+
+      values.forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        row.appendChild(cell);
+      });
+
+      tbody.appendChild(row);
+    });
+
+    table.appendChild(tbody);
+    content.appendChild(table);
+
+  } catch (error) {
+    console.error("Player standings loading error:", error);
+    content.textContent = error.message;
+  }
+}
+
+
 // ------------------------------
 // DASHBOARD TAB NAVIGATION
 // ------------------------------
