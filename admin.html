@@ -265,125 +265,167 @@
         </form>
       </section>
 
-      <!-- TEAM NAMES PANEL -->
-      <section id="fixture-tab-teams" class="fixture-tab-panel hidden">
+     
+<!-- TEAM NAMES PANEL -->
+<section id="fixture-tab-teams" class="fixture-tab-panel hidden">
 
-        <h3>Team Names</h3>
-        <p class="muted">Add and manage the teams participating in the league.</p>
+  <div class="player-list-heading">
+    <h3>Team Names</h3>
+    <button type="button" id="toggle-add-team" class="primary-button">
+      Add New Team
+    </button>
+  </div>
 
-        <form id="team-settings-form" class="admin-form">
-          <label for="team-name-input">Team name</label>
-          <input id="team-name-input" maxlength="60"
-            placeholder="Enter team name" required>
+  <p class="muted">Add and manage the teams participating in the league.</p>
 
-          <button type="submit" class="primary-button" id="save-team-button">
-            Add Team
-          </button>
+  <form id="team-settings-form" class="admin-form hidden">
+    <h3>Add Team</h3>
 
-          <button type="button" class="quiet-button hidden"
-            id="cancel-team-edit">Cancel Edit</button>
+    <label for="team-name-input">Team name</label>
+    <input id="team-name-input" maxlength="60"
+      placeholder="Enter team name" required>
 
-          <p id="team-settings-message" class="message"></p>
-        </form>
+    <button type="submit" class="primary-button" id="save-team-button">
+      Add Team
+    </button>
 
-        <div id="team-settings-list" class="player-list">
-          <p class="muted">Loading teams...</p>
-        </div>
+    <button type="button" class="quiet-button" id="cancel-team-edit">
+      Cancel
+    </button>
+  </form>
 
-      </section>
+  <p id="team-settings-message" class="message"></p>
 
-      <!-- VENUES PANEL -->
-      <section id="fixture-tab-venues" class="fixture-tab-panel hidden">
+  <h4>Registered Teams</h4>
+  <div id="team-settings-list" class="player-list">
+    <p class="muted">Loading teams...</p>
+  </div>
 
-        <h3>Venue Names</h3>
-        <p class="muted">Manage the available match venues.</p>
+</section>
 
-        <form id="venue-settings-form" class="admin-form">
-          <label for="venue-name-input">Venue name</label>
-          <input id="venue-name-input" maxlength="100"
-            placeholder="Enter venue name" required>
 
-          <button type="submit" class="primary-button" id="save-venue-button">
-            Add Venue
-          </button>
+<!-- VENUES PANEL -->
+<section id="fixture-tab-venues" class="fixture-tab-panel hidden">
 
-          <button type="button" class="quiet-button hidden"
-            id="cancel-venue-edit">Cancel Edit</button>
+  <div class="player-list-heading">
+    <h3>Venue Names</h3>
+    <button type="button" id="toggle-add-venue" class="primary-button">
+      Add New Venue
+    </button>
+  </div>
 
-          <p id="venue-settings-message" class="message"></p>
-        </form>
+  <p class="muted">Manage the available match venues.</p>
 
-        <div id="venue-settings-list" class="player-list">
-          <p class="muted">Loading venues...</p>
-        </div>
+  <form id="venue-settings-form" class="admin-form hidden">
+    <h3>Add Venue</h3>
 
-      </section>
+    <label for="venue-name-input">Venue name</label>
+    <input id="venue-name-input" maxlength="100"
+      placeholder="Enter venue name" required>
 
-      <!-- MATCH START TIMES PANEL -->
-      <section id="fixture-tab-times" class="fixture-tab-panel hidden">
+    <button type="submit" class="primary-button" id="save-venue-button">
+      Add Venue
+    </button>
 
-        <h3>Match Start Times</h3>
-        <p class="muted">Manage the available match start times.</p>
+    <button type="button" class="quiet-button" id="cancel-venue-edit">
+      Cancel
+    </button>
+  </form>
 
-        <form id="time-settings-form" class="admin-form">
-          <label for="start-time-input">Start time</label>
-          <input id="start-time-input" type="time" required>
+  <p id="venue-settings-message" class="message"></p>
 
-          <button type="submit" class="primary-button" id="save-time-button">
-            Add Start Time
-          </button>
+  <h4>Registered Venues</h4>
+  <div id="venue-settings-list" class="player-list">
+    <p class="muted">Loading venues...</p>
+  </div>
 
-          <button type="button" class="quiet-button hidden"
-            id="cancel-time-edit">Cancel Edit</button>
+</section>
 
-          <p id="time-settings-message" class="message"></p>
-        </form>
 
-        <div id="time-settings-list" class="player-list">
-          <p class="muted">Loading start times...</p>
-        </div>
+<!-- MATCH START TIMES PANEL -->
+<section id="fixture-tab-times" class="fixture-tab-panel hidden">
 
-      </section>
+  <div class="player-list-heading">
+    <h3>Match Start Times</h3>
+    <button type="button" id="toggle-add-time" class="primary-button">
+      Add New Start Time
+    </button>
+  </div>
 
-      <!-- TEAM SQUADS PANEL -->
-      <section id="fixture-tab-squads" class="fixture-tab-panel hidden">
+  <p class="muted">Manage the available match start times.</p>
 
-        <h3>Team Squads</h3>
-        <p class="muted">
-          Add and manage player names under each team.
-        </p>
+  <form id="time-settings-form" class="admin-form hidden">
+    <h3>Add Start Time</h3>
 
-        <label for="squad-team-select">Select team</label>
-        <select id="squad-team-select">
-          <option value="">Select team</option>
-        </select>
+    <label for="start-time-input">Start time</label>
+    <input id="start-time-input" type="time" required>
 
-        <form id="squad-settings-form" class="admin-form">
+    <button type="submit" class="primary-button" id="save-time-button">
+      Add Start Time
+    </button>
 
-          <label for="squad-player-name">Player name</label>
-          <input id="squad-player-name" maxlength="100"
-            placeholder="Enter player name" required>
+    <button type="button" class="quiet-button" id="cancel-time-edit">
+      Cancel
+    </button>
+  </form>
 
-          <button type="submit" class="primary-button" id="save-squad-button">
-            Add Player
-          </button>
+  <p id="time-settings-message" class="message"></p>
 
-          <button type="button" class="quiet-button hidden"
-            id="cancel-squad-edit">Cancel Edit</button>
+  <h4>Registered Start Times</h4>
+  <div id="time-settings-list" class="player-list">
+    <p class="muted">Loading start times...</p>
+  </div>
 
-          <p id="squad-settings-message" class="message"></p>
+</section>
 
-        </form>
 
-        <h4>Registered Squad</h4>
+<!-- TEAM SQUADS PANEL -->
+<section id="fixture-tab-squads" class="fixture-tab-panel hidden">
 
-        <div id="squad-settings-list" class="player-list">
-          <p class="muted">Select a team to view its squad.</p>
-        </div>
+  <h3>Team Squads</h3>
+  <p class="muted">
+    Add and manage player names under each team.
+  </p>
 
-      </section>
+  <label for="squad-team-select">Select team</label>
+  <select id="squad-team-select">
+    <option value="">Select team</option>
+  </select>
 
-    </section>
+  <div class="player-list-heading">
+    <h4>Registered Squad</h4>
+    <button type="button" id="toggle-add-squad-player"
+      class="primary-button">
+      Add Player
+    </button>
+  </div>
+
+  <form id="squad-settings-form" class="admin-form hidden">
+
+    <h3>Add Squad Player</h3>
+
+    <label for="squad-player-name">Player name</label>
+    <input id="squad-player-name" maxlength="100"
+      placeholder="Enter player name" required>
+
+    <button type="submit" class="primary-button" id="save-squad-button">
+      Add Player
+    </button>
+
+    <button type="button" class="quiet-button" id="cancel-squad-edit">
+      Cancel
+    </button>
+
+  </form>
+
+  <p id="squad-settings-message" class="message"></p>
+
+  <div id="squad-settings-list" class="player-list">
+    <p class="muted">Select a team to view its squad.</p>
+  </div>
+
+</section>
+
    
 <!-- POINTS -->
 <section id="tab-points" class="admin-tab-panel hidden">
