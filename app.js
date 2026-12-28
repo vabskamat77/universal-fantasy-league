@@ -247,11 +247,472 @@ document.querySelectorAll("[data-player-tab]").forEach(button => {
     }
 
     if (selectedTab === "standings" && auth.currentUser) {
-      await loadStandings();
-    }
+  await loadStandings();
+}
+
+if (selectedTab === "season-predictions" && auth.currentUser) {
+  await loadSeasonPredictions();
+}
   });
 });
 
+// ------------------------------
+// SEASON PREDICTIONS – P1 / R1
+// ------------------------------
+
+let seasonPredictionData = null;
+
+const seasonStages = {
+  p1: {
+    fields: ["p1-first", "p1-second", "p1-third", "p1-fourth"],
+    finalWinner: "p1-final-winner",
+    button: "save-p1",
+    status: "p1-status",
+    details: "p1-saved-details"
+  },
+  r1: {
+    fields: ["r1-first", "r1-second", "r1-third", "r1-fourth"],
+    finalWinner: "r1-final-winner",
+    button: "save-r1",
+    status: "r1-status",
+    details: "r1-saved-details"
+  }
+};
+
+function getSeasonTopFour(stage) {
+  return seasonStages[stage].fields.map(id =>
+    document.querySelector(`#${id}`).value
+  );
+}
+
+function getSeasonFinalWinner(stage) {
+  return document.querySelector(
+    `#${seasonStages[stage].finalWinner}`
+  ).value;
+}
+
+function populateSeasonTeamDropdowns(teams) {
+  Object.values(seasonStages).forEach(config => {
+    [...config.fields, config.finalWinner].forEach(id => {
+      const select = document.querySelector(`#${id}`);
+
+      select.innerHTML = "";
+
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Select team";
+      select.appendChild(placeholder);
+
+      teams.forEach(team => {
+        const option = document.createElement("option");
+        option.value = team;
+        option.textContent = team;
+        select.appendChild(option);
+      });
+    });
+  });
+}
+
+function updateSeasonTeamUniqueness(stage) {
+  const config = seasonStages[stage];
+  const selects = config.fields.map(id =>
+    document.querySelector(`#${id}`)
+  );
+
+  selects.forEach(select => {
+    const selectedByOthers = new Set(
+      selects
+        .filter(other => other !== select)
+        .map(other => other.value)
+        .filter(Boolean)
+    );
+
+    [...select.options].forEach(option => {
+      if (!option.value) return;
+
+      option.disabled =
+        selectedByOthers.has(option.value) &&
+        option.value !== select.value;
+    });
+  });
+}
+
+function displaySavedSeasonPrediction(stage, prediction) {
+  const config = seasonStages[stage];
+  const container = document.querySelector(`#${config.details}`);
+
+  container.innerHTML = "";
+
+  if (!prediction) {
+    container.textContent = "No prediction submitted yet.";
+    return;
+  }
+
+  const heading = document.createElement("h4");
+  heading.textContent = "Your saved prediction";
+  container.appendChild(heading);
+
+  const labels = [
+    "1st Position",
+    "2nd Position",
+    "3rd Position",
+    "4th Position"
+  ];
+
+  prediction.topFour.forEach((team, index) => {
+    const line = document.createElement("p");
+    line.textContent = `${labels[index]}: ${team}`;
+    container.appendChild(line);
+  });
+
+  const winner = document.createElement("p");
+  winner.textContent =
+    `Final Winner: ${prediction.finalWinner}`;
+
+  container.appendChild(winner);
+}
+
+function calculateProjectedSeasonPenalty() {
+  const preview = document.querySelector("#r1-penalty-preview");
+
+  if (!seasonPredictionData?.p1) {
+    preview.textContent =
+      "Submit your P1 prediction before preparing R1.";
+    return null;
+  }
+
+  const p1 = seasonPredictionData.p1;
+  const r1 = {
+    topFour: getSeasonTopFour("r1"),
+    finalWinner: getSeasonFinalWinner("r1")
+  };
+
+  if (
+    r1.topFour.some(team => !team) ||
+    !r1.finalWinner
+  ) {
+    preview.textContent =
+      "Complete all four positions and select your Final winner to see the projected penalty.";
+    return null;
+  }
+
+  const settings = seasonPredictionData.penaltySettings || {};
+
+  const teamChangeRate = Number(settings.teamChange ?? 50);
+  const shuffleRate = Number(settings.positionShuffle ?? 50);
+  const finalWinnerRate = Number(settings.finalWinnerChange ?? 50);
+
+  const p1Teams = new Set(p1.topFour);
+  const r1Teams = new Set(r1.topFour);
+
+  const teamChanges = [...p1Teams].filter(
+    team => !r1Teams.has(team)
+  ).length;
+
+  const positionShuffled = p1.topFour.some((team, index) => {
+    const newPosition = r1.topFour.indexOf(team);
+    return newPosition !== -1 && newPosition !== index;
+  });
+
+  const finalWinnerChanged =
+    p1.finalWinner !== r1.finalWinner;
+
+  const teamChangePenalty = teamChanges * teamChangeRate;
+  const positionShufflePenalty =
+    positionShuffled ? shuffleRate : 0;
+  const finalWinnerChangePenalty =
+    finalWinnerChanged ? finalWinnerRate : 0;
+
+  const totalPenalty =
+    teamChangePenalty +
+    positionShufflePenalty +
+    finalWinnerChangePenalty;
+
+  preview.innerHTML = "";
+
+  const heading = document.createElement("strong");
+  heading.textContent = "Projected R1 Revision Penalty";
+  preview.appendChild(heading);
+
+  const lines = [
+    `Team changes: ${teamChanges} × ${teamChangeRate} = -${teamChangePenalty}`,
+    `Position shuffle: ${positionShuffled ? `Yes = -${positionShufflePenalty}` : "No = 0"}`,
+    `Final winner changed: ${finalWinnerChanged ? `Yes = -${finalWinnerChangePenalty}` : "No = 0"}`,
+    `Total projected penalty: -${totalPenalty} points`
+  ];
+
+  lines.forEach(value => {
+    const line = document.createElement("p");
+    line.textContent = value;
+    preview.appendChild(line);
+  });
+
+  return {
+    teamChanges,
+    teamChangePenalty,
+    positionShuffled,
+    positionShufflePenalty,
+    finalWinnerChanged,
+    finalWinnerChangePenalty,
+    totalPenalty
+  };
+}
+
+function updateSeasonStageControls() {
+  if (!seasonPredictionData) return;
+
+  const p1Saved = !!seasonPredictionData.p1;
+  const p1Locked = seasonPredictionData.p1Locked === true;
+  const r1Locked = seasonPredictionData.r1Locked === true;
+
+  const stages = [
+    {
+      stage: "p1",
+      saved: p1Saved,
+      locked: p1Locked,
+      available: true
+    },
+    {
+      stage: "r1",
+      saved: !!seasonPredictionData.r1,
+      locked: r1Locked,
+      available: p1Saved
+    }
+  ];
+
+  stages.forEach(({ stage, saved, locked, available }) => {
+    const config = seasonStages[stage];
+
+    const controls = [
+      ...config.fields,
+      config.finalWinner
+    ];
+
+    controls.forEach(id => {
+      document.querySelector(`#${id}`).disabled =
+        locked || !available;
+    });
+
+    const button = document.querySelector(`#${config.button}`);
+
+    button.disabled = locked || !available;
+    button.textContent = locked
+      ? "Locked"
+      : !available
+        ? "Submit P1 First"
+        : saved
+          ? "Change/Update"
+          : `Submit ${stage.toUpperCase()} Predictions`;
+
+    document.querySelector(`#${config.status}`).textContent =
+      locked
+        ? `${stage.toUpperCase()} is locked by the administrator.`
+        : saved
+          ? `${stage.toUpperCase()} prediction submitted. Updates are available.`
+          : available
+            ? `${stage.toUpperCase()} is open for submission.`
+            : "Submit P1 before submitting R1.";
+  });
+}
+
+async function loadSeasonPredictions() {
+  const message = document.querySelector(
+    "#season-predictions-message"
+  );
+
+  message.textContent = "Loading your season predictions...";
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-predictions?type=seasonPredictions`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error || "Unable to load season predictions."
+      );
+    }
+
+    seasonPredictionData = result;
+
+    populateSeasonTeamDropdowns(result.teams || []);
+
+    ["p1", "r1"].forEach(stage => {
+      const prediction = result[stage];
+
+      if (prediction) {
+        seasonStages[stage].fields.forEach((id, index) => {
+          document.querySelector(`#${id}`).value =
+            prediction.topFour[index] || "";
+        });
+
+        document.querySelector(
+          `#${seasonStages[stage].finalWinner}`
+        ).value = prediction.finalWinner || "";
+      }
+
+      displaySavedSeasonPrediction(stage, prediction);
+      updateSeasonTeamUniqueness(stage);
+    });
+
+    updateSeasonStageControls();
+    calculateProjectedSeasonPenalty();
+
+    message.textContent = "";
+
+  } catch (error) {
+    console.error("Season Predictions loading error:", error);
+    message.textContent = error.message;
+  }
+}
+
+async function saveSeasonPrediction(stage) {
+  const config = seasonStages[stage];
+  const button = document.querySelector(`#${config.button}`);
+  const message = document.querySelector(
+    "#season-predictions-message"
+  );
+
+  const topFour = getSeasonTopFour(stage);
+  const finalWinner = getSeasonFinalWinner(stage);
+
+  if (topFour.some(team => !team) || !finalWinner) {
+    message.textContent =
+      "Please complete all four positions and select your Final winner.";
+    return;
+  }
+
+  if (new Set(topFour).size !== 4) {
+    message.textContent =
+      "Each finishing position must have a different team.";
+    return;
+  }
+
+  let projectedPenalty = null;
+
+  if (stage === "r1") {
+    projectedPenalty = calculateProjectedSeasonPenalty();
+
+    if (!projectedPenalty) {
+      message.textContent =
+        "Unable to calculate the R1 revision penalty.";
+      return;
+    }
+
+    const confirmation = [
+      "Confirm your R1 revised predictions?",
+      "",
+      `Team changes: -${projectedPenalty.teamChangePenalty}`,
+      `Position shuffle: -${projectedPenalty.positionShufflePenalty}`,
+      `Final winner change: -${projectedPenalty.finalWinnerChangePenalty}`,
+      "",
+      `Total revision penalty: -${projectedPenalty.totalPenalty} points`,
+      "",
+      "Select OK to confirm or Cancel to discard."
+    ].join("\n");
+
+    if (!window.confirm(confirmation)) {
+      message.textContent =
+        "R1 submission cancelled. Your saved prediction remains unchanged.";
+      return;
+    }
+  } else if (!window.confirm(
+    "Confirm submission of your P1 initial predictions?"
+  )) {
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Saving...";
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-predictions`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          type: "seasonPredictions",
+          stage,
+          topFour,
+          finalWinner
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error || "Unable to save season prediction."
+      );
+    }
+
+    if (stage === "r1" && result.penalty) {
+      const actual = result.penalty;
+
+      message.textContent =
+        `R1 saved successfully. Server-calculated revision penalty: -${actual.totalPenalty} points.`;
+    } else {
+      message.textContent =
+        "P1 initial predictions saved successfully.";
+    }
+
+    await loadSeasonPredictions();
+
+  } catch (error) {
+    console.error(`${stage.toUpperCase()} saving error:`, error);
+    message.textContent = error.message;
+
+  } finally {
+    updateSeasonStageControls();
+  }
+}
+
+// Team selection listeners.
+Object.entries(seasonStages).forEach(([stage, config]) => {
+  config.fields.forEach(id => {
+    document.querySelector(`#${id}`).addEventListener(
+      "change",
+      () => {
+        updateSeasonTeamUniqueness(stage);
+
+        if (stage === "r1") {
+          calculateProjectedSeasonPenalty();
+        }
+      }
+    );
+  });
+
+  document.querySelector(`#${config.finalWinner}`).addEventListener(
+    "change",
+    () => {
+      if (stage === "r1") {
+        calculateProjectedSeasonPenalty();
+      }
+    }
+  );
+
+  document.querySelector(`#${config.button}`).addEventListener(
+    "click",
+    () => saveSeasonPrediction(stage)
+  );
+});
 
 // ------------------------------
 // IST AND LOCAL TIME DISPLAY
