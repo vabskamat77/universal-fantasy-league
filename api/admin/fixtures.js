@@ -809,11 +809,8 @@ const savedData = await db.runTransaction(async transaction => {
   return updateData;
 });
 
-// Recalculate scores whenever completed fixture results are saved.
+// Recalculate scores using the fixture data saved by the transaction.
 await recalculateFixtureScores(db, id, savedData);
-
-      // Recalculate scores whenever completed fixture results are saved.
-      await recalculateFixtureScores(db, id, data);
 
       return res.status(200).json({
         id,
