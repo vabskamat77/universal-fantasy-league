@@ -56,7 +56,7 @@ async function loadSeasonPredictionLocks() {
   r1Button.disabled = true;
 
   try {
-    const result = await api("/api/admin/season-prediction-locks");
+    const result = await api("/api/admin/fixture-locks");
 
     seasonPredictionLocks = {
       p1Locked: result.p1Locked === true,
@@ -150,12 +150,13 @@ async function changeSeasonPredictionLock(stage, locked) {
   message.className = "message";
 
   try {
-    const result = await api("/api/admin/season-prediction-locks", {
+    const result = await api("/api/admin/fixture-locks", {
       method: "PUT",
-      body: JSON.stringify({
-        stage,
-        locked
-      })
+      body: {
+  type: "seasonPrediction",
+  stage,
+  locked
+}
     });
 
     seasonPredictionLocks = {
