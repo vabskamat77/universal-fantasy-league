@@ -228,3 +228,160 @@ select optgroup {
   }
 }
 
+/* PLAYER PORTAL - COMPACT MAIN PAGE */
+
+.player-match-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.player-match-header h3 {
+  margin: 5px 0 8px;
+  color: var(--navy);
+}
+
+.player-match-header .eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+
+.match-time-display {
+  min-width: 180px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f4f6fa;
+  text-align: right;
+}
+
+.match-time-display p {
+  margin: 3px 0;
+}
+
+.prediction-section > h3 {
+  margin: 0 0 16px;
+  color: var(--navy);
+}
+
+#prediction-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.prediction-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.prediction-item > label:first-child {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.prediction-item select,
+.prediction-item input[type="number"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.prediction-item .saved-prediction {
+  width: 100%;
+  min-height: 34px;
+}
+
+.prediction-item button {
+  width: 100%;
+}
+
+.prediction-item .powerplay-checkbox {
+  margin: 0;
+  min-height: 40px;
+}
+
+#impact-player-section {
+  display: contents;
+}
+
+#prediction-message {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.player-bottom-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.player-comments,
+.player-future-matches {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f8f9fc;
+}
+
+.player-comments h4,
+.player-future-matches h4 {
+  margin: 0 0 12px;
+  color: var(--navy);
+  font-size: 16px;
+}
+
+.player-comments .message {
+  overflow-wrap: anywhere;
+}
+
+.player-future-matches button {
+  width: 100%;
+}
+
+#future-matches-dropdown {
+  margin-top: 12px;
+}
+
+#future-matches-dropdown select {
+  width: 100%;
+}
+
+/* PLAYER PORTAL RESPONSIVE LAYOUT */
+
+@media (max-width: 800px) {
+  #prediction-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .player-match-header {
+    flex-direction: column;
+  }
+
+  .match-time-display {
+    width: 100%;
+    text-align: left;
+  }
+
+  #prediction-form,
+  .player-bottom-section {
+    grid-template-columns: 1fr;
+  }
+}
