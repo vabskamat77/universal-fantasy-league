@@ -60,19 +60,43 @@ const DEFAULT_SETTINGS = {
   playoffImpactPlayerWickets: 30,
   playoffImpactPlayerMom: 50,
 
-  // Powerplay settings (shared by League and Playoffs)
+  // Powerplay settings
   powerplayLimit: 5,
-  powerplayMultiplier: 2
+  powerplayMultiplier: 2,
+
+  // Season Predictions - Lock Settings
+  seasonP1LockMatch: 1,
+  seasonR1LockMatch: 35,
+
+  // Season Predictions - Top 4 Scoring
+  seasonTop4ExactPosition: 250,
+  seasonTop4CorrectWrongPosition: 100,
+  seasonTop4AllCorrectWrongOrderBonus: 250,
+  seasonTop4AllCorrectExactOrderBonus: 500,
+
+  // Season Predictions - Final Winner
+  seasonFinalWinnerCorrect: 500,
+
+  // Season Predictions - Revision Penalties
+  seasonTeamChangePenalty: 50,
+  seasonPositionShufflePenalty: 50,
+  seasonFinalWinnerChangePenalty: 50
 };
 
 const SETTINGS_COLLECTION = "leagueSettings";
 const SETTINGS_DOCUMENT = "points";
 
-function validateSettings(body) {
+function validateSettings(body, existingSettings = {}) {
+  const merged = {
+    ...DEFAULT_SETTINGS,
+    ...existingSettings,
+    ...body
+  };
+
   const settings = {};
 
   for (const key of Object.keys(DEFAULT_SETTINGS)) {
-    const value = body[key];
+    const value = merged[key];
 
     if (
       value === undefined ||
@@ -86,6 +110,7 @@ function validateSettings(body) {
     settings[key] = Number(value);
   }
 
+  // Powerplay validation
   if (
     !Number.isInteger(settings.powerplayLimit) ||
     settings.powerplayLimit < 0 ||
@@ -93,6 +118,37 @@ function validateSettings(body) {
     settings.powerplayMultiplier < 1
   ) {
     throw new Error("INVALID_SETTINGS");
+  }
+
+  // Season Predictions lock validation
+  if (
+    !Number.isInteger(settings.seasonP1LockMatch) ||
+    !Number.isInteger(settings.seasonR1LockMatch) ||
+    settings.seasonP1LockMatch < 1 ||
+    settings.seasonP1LockMatch > 74 ||
+    settings.seasonR1LockMatch < 1 ||
+    settings.seasonR1LockMatch > 74 ||
+    settings.seasonP1LockMatch >= settings.seasonR1LockMatch
+  ) {
+    throw new Error("INVALID_SETTINGS");
+  }
+
+  // Season Predictions scoring and penalty values
+  const seasonNumericSettings = [
+    "seasonTop4ExactPosition",
+    "seasonTop4CorrectWrongPosition",
+    "seasonTop4AllCorrectWrongOrderBonus",
+    "seasonTop4AllCorrectExactOrderBonus",
+    "seasonFinalWinnerCorrect",
+    "seasonTeamChangePenalty",
+    "seasonPositionShufflePenalty",
+    "seasonFinalWinnerChangePenalty"
+  ];
+
+  for (const key of seasonNumericSettings) {
+    if (settings[key] < 0) {
+      throw new Error("INVALID_SETTINGS");
+    }
   }
 
   return settings;
@@ -103,10 +159,12 @@ module.exports = async (req, res) => {
     "Access-Control-Allow-Origin",
     process.env.ALLOWED_ORIGIN || "*"
   );
+
   res.setHeader(
     "Access-Control-Allow-Headers",
     "Content-Type, Authorization"
   );
+
   res.setHeader(
     "Access-Control-Allow-Methods",
     "GET, PUT, OPTIONS"
@@ -121,6 +179,7 @@ module.exports = async (req, res) => {
     await requireAdmin(req, admin);
 
     const db = admin.firestore();
+
     const ref = db.collection(SETTINGS_COLLECTION)
       .doc(SETTINGS_DOCUMENT);
 
@@ -130,34 +189,44 @@ module.exports = async (req, res) => {
 
       const settings = snapshot.exists
         ? { ...DEFAULT_SETTINGS, ...snapshot.data() }
-        : DEFAULT_SETTINGS;
+        : { ...DEFAULT_SETTINGS };
 
       return res.status(200).json({ settings });
     }
 
     // SAVE POINTS SETTINGS
     if (req.method === "PUT") {
-      const settings = validateSettings(req.body || {});
+      const snapshot = await ref.get();
+
+      const existingSettings = snapshot.exists
+        ? snapshot.data()
+        : {};
+
+      const settings = validateSettings(
+        req.body || {},
+        existingSettings
+      );
 
       await ref.set({
         ...settings,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
-// Recalculate all completed fixture scores using the updated settings.
-const fixturesSnapshot = await db
-  .collection("fixtures")
-  .where("status", "==", "Completed")
-  .get();
+      // Recalculate all completed fixture scores
+      // using the updated existing match-scoring settings.
+      const fixturesSnapshot = await db
+        .collection("fixtures")
+        .where("status", "==", "Completed")
+        .get();
 
-for (const fixtureDoc of fixturesSnapshot.docs) {
-  await recalculateFixtureScores(
-    db,
-    fixtureDoc.id,
-    fixtureDoc.data()
-  );
-}
-      
+      for (const fixtureDoc of fixturesSnapshot.docs) {
+        await recalculateFixtureScores(
+          db,
+          fixtureDoc.id,
+          fixtureDoc.data()
+        );
+      }
+
       return res.status(200).json({
         message: "Points settings saved successfully.",
         settings
