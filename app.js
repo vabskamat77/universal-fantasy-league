@@ -220,13 +220,12 @@ async function loadStandings() {
   }
 }
 
-
 // ------------------------------
 // DASHBOARD TAB NAVIGATION
 // ------------------------------
 
 document.querySelectorAll("[data-player-tab]").forEach(button => {
-  button.addEventListener("click", () => {
+  button.addEventListener("click", async () => {
     const selectedTab = button.dataset.playerTab;
 
     document.querySelectorAll("[data-player-tab]").forEach(tab => {
@@ -244,8 +243,13 @@ document.querySelectorAll("[data-player-tab]").forEach(button => {
     if (selectedPanel) {
       selectedPanel.classList.remove("hidden");
     }
+
+    if (selectedTab === "standings" && auth.currentUser) {
+      await loadStandings();
+    }
   });
 });
+
 
 // ------------------------------
 // IST AND LOCAL TIME DISPLAY
