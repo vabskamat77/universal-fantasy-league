@@ -1603,8 +1603,8 @@ $("#toggle-add-squad-player").addEventListener("click", () => {
   editing.squads = null;
 
   $("#squad-settings-form").reset();
-  $("#save-squad-button").textContent = "Add Player";
-  $("#cancel-squad-edit").classList.add("hidden");
+$("#save-squad-button").textContent = "Add Player";
+$("#cancel-squad-edit").classList.remove("hidden");
 
   message.textContent = "";
   message.className = "message";
