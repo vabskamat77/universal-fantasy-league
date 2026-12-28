@@ -1166,12 +1166,41 @@ $("#admin-login-form").addEventListener("submit", async event => {
 // ADD PLAYER
 // --------------------------------------------------
 
+// Keep the message visible even when the form is closed.
+$("#add-player-form").after($("#add-player-message"));
+
+// Open Add Player form
+$("#toggle-add-player").addEventListener("click", () => {
+  $("#add-player-form").classList.remove("hidden");
+  $("#add-player-message").textContent = "";
+  $("#add-player-message").className = "message";
+
+  $("#add-player-form").scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+
+  $("#new-player-name").focus();
+});
+
+// Cancel Add Player
+$("#cancel-add-player").addEventListener("click", () => {
+  $("#add-player-form").reset();
+  $("#add-player-form").classList.add("hidden");
+
+  $("#add-player-message").textContent = "";
+  $("#add-player-message").className = "message";
+});
+
+// Submit Add Player form
 $("#add-player-form").addEventListener("submit", async event => {
   event.preventDefault();
 
   const message = $("#add-player-message");
   const button = $("#add-player-button");
+
   message.textContent = "";
+  message.className = "message";
   button.disabled = true;
 
   try {
@@ -1184,16 +1213,25 @@ $("#add-player-form").addEventListener("submit", async event => {
     });
 
     event.target.reset();
+
     message.textContent = `${name} was added successfully.`;
     message.className = "message success";
+
     await loadPlayers();
+
+    // Close the form after successful addition.
+    $("#add-player-form").classList.add("hidden");
+
   } catch (error) {
     message.textContent = error.message;
+    message.className = "message";
+
   } finally {
     button.disabled = false;
   }
 });
 
+// Refresh player list
 $("#refresh-players").addEventListener("click", loadPlayers);
 
 // --------------------------------------------------
