@@ -1624,7 +1624,7 @@ function populateTeamOptions() {
     $("#match-team2").value
   ].filter(Boolean);
 
-  ["#winning-team", "#innings1-team", "#innings2-team"].forEach(selector => {
+ ["#winning-team", "#innings1-team"].forEach(selector => {
     const select = $(selector);
     if (!select) return;
 
@@ -1773,13 +1773,6 @@ function showFixtureForm(fixture = null) {
   $("#winning-team").value = fixture?.winningTeam || "";
   $("#innings1-team").value = fixture?.innings1?.team || "";
   $("#innings1-runs").value = fixture?.innings1?.runs ?? "";
-  $("#innings1-wickets").value = fixture?.innings1?.wickets ?? "";
-  $("#innings1-overs").value = fixture?.innings1?.overs ?? "";
-
-  $("#innings2-team").value = fixture?.innings2?.team || "";
-  $("#innings2-runs").value = fixture?.innings2?.runs ?? "";
-  $("#innings2-wickets").value = fixture?.innings2?.wickets ?? "";
-  $("#innings2-overs").value = fixture?.innings2?.overs ?? "";
 
   populateManOfMatchOptions(fixture?.manOfTheMatch || "");
 
@@ -1802,7 +1795,6 @@ $("#impact-player2-wickets").value =
 
 toggleImpactPlayerResultFields();
 
-  $("#result-description").value = fixture?.resultDescription || "";
   toggleMatchResultFields();
 
   $("#fixture-message").textContent = "";
@@ -2010,7 +2002,7 @@ if (duplicateFixture) {
       throw new Error("Select the match date, start time and venue.");
     }
 
-    const fixture = {
+      const fixture = {
       matchNumber,
       team1,
       team2,
@@ -2019,32 +2011,23 @@ if (duplicateFixture) {
       venue,
       status: $("#match-status").value,
       winningTeam: $("#winning-team").value,
-      resultDescription: $("#result-description").value.trim(),
       innings1: {
         team: $("#innings1-team").value,
-        runs: $("#innings1-runs").value,
-        wickets: $("#innings1-wickets").value,
-        overs: $("#innings1-overs").value.trim()
-      },
-      innings2: {
-        team: $("#innings2-team").value,
-        runs: $("#innings2-runs").value,
-        wickets: $("#innings2-wickets").value,
-        overs: $("#innings2-overs").value.trim()
+        runs: $("#innings1-runs").value
       },
       manOfTheMatch: $("#man-of-match").value,
 
-impactPlayer1: {
-  player: $("#impact-player1").value,
-  runs: $("#impact-player1-runs").value,
-  wickets: $("#impact-player1-wickets").value
-},
+      impactPlayer1: {
+        player: $("#impact-player1").value,
+        runs: $("#impact-player1-runs").value,
+        wickets: $("#impact-player1-wickets").value
+      },
 
-impactPlayer2: {
-  player: $("#impact-player2").value,
-  runs: $("#impact-player2-runs").value,
-  wickets: $("#impact-player2-wickets").value
-}
+      impactPlayer2: {
+        player: $("#impact-player2").value,
+        runs: $("#impact-player2-runs").value,
+        wickets: $("#impact-player2-wickets").value
+      }
     };
 
     const id = $("#fixture-id").value;
