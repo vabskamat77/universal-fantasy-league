@@ -39,6 +39,7 @@ let impactPlayerLocked = true;
 let powerplayLocked = true;
 let powerplayAvailable = true;
 let powerplayRemaining = 5;
+let powerplayUsedLimit = 5;
 
 let adminWinnerMomPPLocked = false;
 let adminScoreLocked = false;
@@ -888,7 +889,9 @@ async function loadPowerplayPrediction(fixture) {
 
     const result = await response.json();
     powerplayAvailable = result.powerplayAvailable === true;
-    powerplayRemaining = Number(result.powerplayRemaining ?? 0);
+powerplayRemaining = Number(result.powerplayRemaining ?? 0);
+powerplayUsedLimit =
+  Number(result.powerplayUsed || 0) + powerplayRemaining;
     adminWinnerMomPPLocked = result.lockWinnerMomPP === true;
     adminScoreLocked = result.lockScore === true;
     powerplayLocked =
@@ -919,7 +922,7 @@ if (powerplayLocked) {
   saveButton.textContent = "Unavailable";
 
   document.querySelector("#prediction-message").textContent =
-    "You have already used all five Powerplays. Powerplay is unavailable for this match.";
+    `You have already used all ${powerplayUsedLimit} Powerplays. Powerplay is unavailable for this match.`;
 
 } else {
   powerplayInput.disabled = false;
