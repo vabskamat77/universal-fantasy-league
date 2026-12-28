@@ -704,5 +704,7 @@ data.innings1 = {
         ? "Unable to complete fixture request."
         : error.message
     });
+    module.exports.calculatePlayerScore = calculatePlayerScore;
+module.exports.recalculateFixtureScores = recalculateFixtureScores;
   }
 };
