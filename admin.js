@@ -33,6 +33,170 @@ async function api(path, options = {}) {
   return data;
 }
 
+// --------------------------------------------------
+// SEASON PREDICTIONS - MANUAL LOCK MANAGEMENT
+// --------------------------------------------------
+
+let seasonPredictionLocks = {
+  p1Locked: false,
+  r1Locked: false
+};
+
+async function loadSeasonPredictionLocks() {
+  const message = $("#season-lock-message");
+  const p1Status = $("#season-p1-lock-status");
+  const r1Status = $("#season-r1-lock-status");
+  const p1Button = $("#season-p1-lock-button");
+  const r1Button = $("#season-r1-lock-button");
+
+  message.textContent = "Loading Season Predictions lock status...";
+  message.className = "message";
+
+  p1Button.disabled = true;
+  r1Button.disabled = true;
+
+  try {
+    const result = await api("/api/admin/season-prediction-locks");
+
+    seasonPredictionLocks = {
+      p1Locked: result.p1Locked === true,
+      r1Locked: result.r1Locked === true
+    };
+
+    updateSeasonLockDisplay();
+
+    message.textContent = "Lock status loaded successfully.";
+    message.className = "message success";
+
+  } catch (error) {
+    p1Status.textContent = "Unable to load lock status.";
+    r1Status.textContent = "Unable to load lock status.";
+
+    p1Button.textContent = "Unavailable";
+    r1Button.textContent = "Unavailable";
+
+    message.textContent = error.message;
+    message.className = "message";
+
+  } finally {
+    p1Button.disabled = false;
+    r1Button.disabled = false;
+  }
+}
+
+function updateSeasonLockDisplay() {
+  const p1Locked = seasonPredictionLocks.p1Locked;
+  const r1Locked = seasonPredictionLocks.r1Locked;
+
+  const p1Status = $("#season-p1-lock-status");
+  const r1Status = $("#season-r1-lock-status");
+
+  const p1Button = $("#season-p1-lock-button");
+  const r1Button = $("#season-r1-lock-button");
+
+  p1Status.textContent = p1Locked
+    ? "P1 submissions are LOCKED."
+    : "P1 submissions are OPEN.";
+
+  r1Status.textContent = r1Locked
+    ? "R1 submissions are LOCKED."
+    : "R1 submissions are OPEN.";
+
+  p1Button.textContent = p1Locked
+    ? "Unlock P1 Submissions"
+    : "Lock P1 Submissions";
+
+  r1Button.textContent = r1Locked
+    ? "Unlock R1 Submissions"
+    : "Lock R1 Submissions";
+
+  [p1Button, r1Button].forEach(button => {
+    button.style.backgroundColor = "";
+    button.style.color = "";
+    button.style.borderColor = "";
+  });
+
+  if (p1Locked) {
+    p1Button.style.backgroundColor = "#222";
+    p1Button.style.color = "#fff";
+    p1Button.style.borderColor = "#222";
+  }
+
+  if (r1Locked) {
+    r1Button.style.backgroundColor = "#222";
+    r1Button.style.color = "#fff";
+    r1Button.style.borderColor = "#222";
+  }
+}
+
+async function changeSeasonPredictionLock(stage, locked) {
+  const message = $("#season-lock-message");
+  const button = stage === "p1"
+    ? $("#season-p1-lock-button")
+    : $("#season-r1-lock-button");
+
+  const stageName = stage.toUpperCase();
+
+  const action = locked ? "lock" : "unlock";
+
+  if (!confirm(
+    `Are you sure you want to ${action} ${stageName} submissions?`
+  )) {
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = `Updating ${stageName} lock...`;
+  message.className = "message";
+
+  try {
+    const result = await api("/api/admin/season-prediction-locks", {
+      method: "PUT",
+      body: JSON.stringify({
+        stage,
+        locked
+      })
+    });
+
+    seasonPredictionLocks = {
+      p1Locked: result.p1Locked === true,
+      r1Locked: result.r1Locked === true
+    };
+
+    updateSeasonLockDisplay();
+
+    message.textContent =
+      `${stageName} submissions ${locked ? "locked" : "unlocked"} successfully.`;
+
+    message.className = "message success";
+
+  } catch (error) {
+    message.textContent = error.message;
+    message.className = "message";
+
+    await loadSeasonPredictionLocks();
+
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// P1 lock button
+$("#season-p1-lock-button").addEventListener("click", () => {
+  changeSeasonPredictionLock(
+    "p1",
+    !seasonPredictionLocks.p1Locked
+  );
+});
+
+// R1 lock button
+$("#season-r1-lock-button").addEventListener("click", () => {
+  changeSeasonPredictionLock(
+    "r1",
+    !seasonPredictionLocks.r1Locked
+  );
+});
+
 function showAdmin(yes) {
   $("#admin-login").classList.toggle("hidden", yes);
   $("#admin-panel").classList.toggle("hidden", !yes);
@@ -68,6 +232,10 @@ if (button.dataset.tab === "predictions") {
 if (button.dataset.tab === "standings") {
   await loadStandings();
 }
+if (button.dataset.tab === "season-predictions") {
+  await loadSeasonPredictionLocks();
+}
+    
   });
 });
 
