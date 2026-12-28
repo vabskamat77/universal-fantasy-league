@@ -183,11 +183,11 @@ function setPointsEditing(editing) {
 
   editPointsButton.classList.toggle("hidden", editing);
   savePointsButton.classList.toggle("hidden", !editing);
-
-  $("#scoring-settings-message").textContent = "";
 }
 
 editPointsButton.addEventListener("click", () => {
+  $("#scoring-settings-message").textContent = "";
+  $("#scoring-settings-message").className = "message";
   setPointsEditing(true);
 });
 
