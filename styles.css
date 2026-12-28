@@ -582,3 +582,71 @@ select optgroup {
     font-size: 12px;
   }
 }
+
+/* --------------------------------
+   ADMIN PORTAL - STANDINGS TABLE
+-------------------------------- */
+
+#tab-standings #standings-content {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
+#tab-standings #standings-content h4 {
+  text-align: center;
+  color: var(--navy);
+  font-size: 19px;
+  margin: 12px 0 18px;
+}
+
+#tab-standings .standings-table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: #fff;
+  border: 1px solid #d7deea;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#tab-standings .standings-table th {
+  background: var(--navy);
+  color: #fff;
+  padding: 13px 8px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  border: 1px solid #263957;
+}
+
+#tab-standings .standings-table td {
+  padding: 12px 8px;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 14px;
+  border: 1px solid #e1e6ee;
+  font-weight: 600;
+}
+
+#tab-standings .standings-table tbody tr:nth-child(even) {
+  background: #f3f6fa;
+}
+
+#tab-standings .standings-table tbody tr:hover {
+  background: #e8eef7;
+}
+
+#tab-standings .standings-table td:nth-child(3) {
+  color: var(--navy);
+  font-weight: 800;
+}
+
+@media (max-width: 600px) {
+  #tab-standings .standings-table th,
+  #tab-standings .standings-table td {
+    padding: 10px 6px;
+    font-size: 12px;
+  }
+}
