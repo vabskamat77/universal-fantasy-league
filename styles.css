@@ -805,5 +805,6 @@ select optgroup {
   font-weight: 600;
   color: var(--ink);
   line-height: normal;
+  margin: 0;
 }
 
