@@ -15,15 +15,7 @@ const firebaseConfig = {
 const API_BASE = "https://universal-fantasy-league.vercel.app";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-window.getUFLAdminToken = async () => {
-  if (!auth.currentUser) {
-    throw new Error("No admin is currently logged in.");
-  }
-
-  return await auth.currentUser.getIdToken();
-};
 const $ = selector => document.querySelector(selector);
-
 
 async function api(path, options = {}) {
   const token = await auth.currentUser.getIdToken();
