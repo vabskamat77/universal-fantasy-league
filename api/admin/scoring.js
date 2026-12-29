@@ -30,6 +30,58 @@ function isPlayoffMatch(fixture) {
   return matchNumber >= 71 && matchNumber <= 74;
 }
 
+function calculateSeasonRevisionPenalty(p1, r1, settings = {}) {
+  const teamChangeRate = Number(
+    settings.seasonTeamChangePenalty ?? 50
+  );
+
+  const positionShuffleRate = Number(
+    settings.seasonPositionShufflePenalty ?? 50
+  );
+
+  const finalWinnerChangeRate = Number(
+    settings.seasonFinalWinnerChangePenalty ?? 50
+  );
+
+  const p1Teams = new Set(p1.topFour);
+  const r1Teams = new Set(r1.topFour);
+
+  const teamChanges = [...p1Teams].filter(
+    team => !r1Teams.has(team)
+  ).length;
+
+  const positionShuffled = p1.topFour.some((team, index) => {
+    const newPosition = r1.topFour.indexOf(team);
+
+    return newPosition !== -1 && newPosition !== index;
+  });
+
+  const finalWinnerChanged =
+    p1.finalWinner !== r1.finalWinner;
+
+  const teamChangePenalty =
+    teamChanges * teamChangeRate;
+
+  const positionShufflePenalty =
+    positionShuffled ? positionShuffleRate : 0;
+
+  const finalWinnerChangePenalty =
+    finalWinnerChanged ? finalWinnerChangeRate : 0;
+
+  return {
+    teamChanges,
+    teamChangePenalty,
+    positionShuffled,
+    positionShufflePenalty,
+    finalWinnerChanged,
+    finalWinnerChangePenalty,
+    totalPenalty:
+      teamChangePenalty +
+      positionShufflePenalty +
+      finalWinnerChangePenalty
+  };
+}
+
 function calculateScore(prediction, fixture, points) {
   prediction = prediction || {};
   points = points || {};
@@ -319,19 +371,21 @@ module.exports = async (req, res) => {
 
     // GET: LOAD SCORING DATA
     if (req.method === "GET") {
-      const [
-        playersSnapshot,
-        fixturesSnapshot,
-        predictionsSnapshot,
-        scoresSnapshot,
-        pointsSnapshot
-      ] = await Promise.all([
-        db.collection("players").get(),
-        db.collection("fixtures").get(),
-        db.collection("predictions").get(),
-        db.collection("playerScores").get(),
-        db.collection("leagueSettings").doc("points").get()
-      ]);
+     const [
+  playersSnapshot,
+  fixturesSnapshot,
+  predictionsSnapshot,
+  scoresSnapshot,
+  pointsSnapshot,
+  seasonPredictionsSnapshot
+] = await Promise.all([
+  db.collection("players").get(),
+  db.collection("fixtures").get(),
+  db.collection("predictions").get(),
+  db.collection("playerScores").get(),
+  db.collection("leagueSettings").doc("points").get(),
+  db.collection("seasonPredictions").get()
+]);
 
       const players = playersSnapshot.docs.map(doc => ({
         id: doc.id,
@@ -353,18 +407,24 @@ module.exports = async (req, res) => {
         ...doc.data()
       }));
 
+      const seasonPredictions = seasonPredictionsSnapshot.docs.map(doc => ({
+  id: doc.id,
+  ...doc.data()
+     }));
+      
       const pointsSettings = pointsSnapshot.exists
         ? pointsSnapshot.data()
         : {};
 
-      return res.status(200).json({
-        players,
-        fixtures,
-        predictions,
-        scores,
-        pointsSettings
-      });
-    }
+     return res.status(200).json({
+       players,
+       fixtures,
+       predictions,
+       scores,
+       pointsSettings,
+       seasonPredictions
+   });  
+}
 
     // POST: SAVE ONE PLAYER'S PREDICTION AND CALCULATE SCORE
     if (req.method === "POST") {
