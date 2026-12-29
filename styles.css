@@ -808,3 +808,84 @@ select optgroup {
   margin: 0;
 }
 
+
+/* PAST RESULTS - MATCH REPORT LAYOUT */
+
+#past-results-content {
+  width: 100%;
+  overflow-x: auto;
+  color: #111;
+}
+
+.past-results-heading {
+  border: 1px solid #333;
+  margin: 0;
+  padding: 20px 10px 4px;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.past-results-subtitle {
+  border-left: 1px solid #333;
+  border-right: 1px solid #333;
+  border-bottom: 1px solid #333;
+  margin: 0 0 20px;
+  padding: 2px 10px 20px;
+  text-align: center;
+  font-size: 16px;
+}
+
+.past-results-table,
+.past-results-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 0;
+  background: transparent;
+}
+
+.past-results-table th,
+.past-results-table td,
+.past-results-summary-table td {
+  border: 1px solid #333;
+  padding: 3px 6px;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.past-results-table th {
+  font-weight: 400;
+}
+
+.past-results-table th:first-child,
+.past-results-table td:first-child {
+  width: 25%;
+}
+
+.past-results-table th:nth-child(2),
+.past-results-table td:nth-child(2),
+.past-results-table th:nth-child(3),
+.past-results-table td:nth-child(3) {
+  width: 25%;
+}
+
+.past-results-table th:last-child,
+.past-results-table td:last-child {
+  width: 25%;
+}
+
+.past-results-summary-table {
+  margin-top: 24px;
+}
+
+.past-results-summary-table td {
+  width: 25%;
+}
+
+.past-results-summary-table td:nth-child(1),
+.past-results-summary-table td:nth-child(3) {
+  font-weight: 400;
+}
