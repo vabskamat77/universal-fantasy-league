@@ -487,6 +487,21 @@ if (!fixtureSnapshot.exists) {
   error.statusCode = 404;
   throw error;
 }
+
+      // Keep the transaction safely below Firestore's 500-write limit.
+      const totalWrites =
+        predictionsSnapshot.size +
+        scoresSnapshot.size +
+        usageSnapshot.size +
+        1; // The fixture document itself.
+
+      if (totalWrites > 450) {
+        const error = new Error(
+          "This fixture has too many records to refresh in one transaction. Please contact the administrator."
+        );
+        error.statusCode = 400;
+        throw error;
+      }
       
       // Delete all predictions belonging to this fixture.
       predictionsSnapshot.docs.forEach(doc => {
