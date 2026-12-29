@@ -230,13 +230,22 @@
       </button>
     </nav>
 
-    <!-- PREDICTIONS SUB-TAB -->
-    <div id="results-subtab-predictions" class="results-subtab">
+  <!-- PREDICTIONS SUB-TAB -->
+<div id="results-subtab-predictions" class="results-subtab">
 
-      <div class="empty-state">
-      </div>
+  <label for="all-predictions-match-select">
+    Select Match
+  </label>
 
-    </div>
+  <select id="all-predictions-match-select">
+    <option value="">Loading matches...</option>
+  </select>
+
+  <div id="all-predictions-content" class="empty-state">
+    Select a match to view player predictions.
+  </div>
+
+</div>
 
     <!-- RESULTS SUB-TAB -->
     <div id="results-subtab-results" class="results-subtab hidden">
