@@ -467,10 +467,90 @@
 
     </div>
 
+  
     <p id="season-lock-message" class="message"></p>
   </div>
 
+  <!-- PLAYER SEASON PREDICTIONS EDITOR -->
+  <div class="scoring-section">
+    <h3>Player Season Predictions</h3>
+
+    <p class="muted">
+      View and edit a player's initial or revised season predictions.
+      R1 revision penalties are calculated against the player's saved P1.
+    </p>
+
+    <div class="admin-form">
+      <label for="season-admin-player-select">Select Player</label>
+      <select id="season-admin-player-select">
+        <option value="">Select player</option>
+      </select>
+
+      <label for="season-admin-stage-select">Prediction Stage</label>
+      <select id="season-admin-stage-select" disabled>
+        <option value="p1">P1 — Initial Predictions</option>
+        <option value="r1">R1 — Revised Predictions</option>
+      </select>
+    </div>
+
+    <div id="season-admin-prediction-display">
+      <p class="muted">Select a player to view season predictions.</p>
+    </div>
+
+    <div id="season-admin-edit-form" class="admin-form hidden">
+
+      <h4>Edit Top 4 Teams</h4>
+
+      <label for="season-admin-team-1">1st Position</label>
+      <select id="season-admin-team-1" required>
+        <option value="">Select team</option>
+      </select>
+
+      <label for="season-admin-team-2">2nd Position</label>
+      <select id="season-admin-team-2" required>
+        <option value="">Select team</option>
+      </select>
+
+      <label for="season-admin-team-3">3rd Position</label>
+      <select id="season-admin-team-3" required>
+        <option value="">Select team</option>
+      </select>
+
+      <label for="season-admin-team-4">4th Position</label>
+      <select id="season-admin-team-4" required>
+        <option value="">Select team</option>
+      </select>
+
+      <label for="season-admin-final-winner">Final Winner</label>
+      <select id="season-admin-final-winner" required>
+        <option value="">Select team</option>
+      </select>
+
+      <button type="button" id="season-admin-save-button"
+        class="primary-button">
+        Save Predictions
+      </button>
+
+      <button type="button" id="season-admin-cancel-button"
+        class="quiet-button">
+        Cancel
+      </button>
+    </div>
+
+    <div id="season-admin-edit-actions" class="hidden">
+      <button type="button" id="season-admin-edit-button"
+        class="primary-button">
+        Edit Predictions
+      </button>
+    </div>
+
+    <div id="season-admin-penalty-display"></div>
+
+    <p id="season-admin-message" class="message"></p>
+  </div>
+
 </section>
+
     
 <!-- POINTS -->
 <section id="tab-points" class="admin-tab-panel hidden">
