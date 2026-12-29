@@ -11,7 +11,16 @@ async function requireAdmin(req, admin) {
     throw new Error("UNAUTHORIZED");
   }
 
-  function getMatchTimestampIST(date, time) {
+  const decoded = await admin.auth().verifyIdToken(token);
+
+  if (decoded.admin !== true && decoded.role !== "admin") {
+    throw new Error("FORBIDDEN");
+  }
+
+  return decoded;
+}
+
+function getMatchTimestampIST(date, time) {
   if (
     typeof date !== "string" ||
     typeof time !== "string" ||
@@ -39,15 +48,6 @@ async function requireAdmin(req, admin) {
     hours - 5,
     minutes - 30
   );
-}
-
-  const decoded = await admin.auth().verifyIdToken(token);
-
-  if (decoded.admin !== true && decoded.role !== "admin") {
-    throw new Error("FORBIDDEN");
-  }
-
-  return decoded;
 }
 
 module.exports = async function handler(req, res) {
@@ -96,6 +96,185 @@ if (req.method === "POST") {
 
 const db = admin.firestore();
     const FieldValue = admin.firestore.FieldValue;
+
+        // POST: Automatically lock due fixtures.
+    if (req.method === "POST") {
+      const now = Date.now();
+
+      const fixturesSnapshot = await db
+        .collection("fixtures")
+        .get();
+
+      let fixturesChecked = 0;
+      let fixturesLocked = 0;
+      let manualUnlocksRespected = 0;
+      let powerplaysConsumed = 0;
+      let powerplaysDisabled = 0;
+
+      for (const fixtureDoc of fixturesSnapshot.docs) {
+        const fixtureData = fixtureDoc.data();
+
+        // Only process fixtures that are scheduled or live.
+        if (!["Scheduled", "Live"].includes(fixtureData.status)) {
+          continue;
+        }
+
+        const startTimestamp = getMatchTimestampIST(
+          fixtureData.date,
+          fixtureData.startTime
+        );
+
+        if (startTimestamp === null || now < startTimestamp) {
+          continue;
+        }
+
+        fixturesChecked++;
+
+        const fixtureRef = fixtureDoc.ref;
+
+        const result = await db.runTransaction(async transaction => {
+          const currentSnapshot = await transaction.get(fixtureRef);
+
+          if (!currentSnapshot.exists) {
+            return {
+              locked: false,
+              manualUnlock: false,
+              consumed: 0,
+              disabled: 0
+            };
+          }
+
+          const currentFixture = currentSnapshot.data();
+
+          // Respect an administrator's explicit manual unlock.
+          if (
+            currentFixture.lockWinnerMomPPOverride === "unlocked"
+          ) {
+            return {
+              locked: false,
+              manualUnlock: true,
+              consumed: 0,
+              disabled: 0
+            };
+          }
+
+          // Do not process a fixture that is already locked.
+          if (currentFixture.lockWinnerMomPP === true) {
+            return {
+              locked: false,
+              manualUnlock: false,
+              consumed: 0,
+              disabled: 0
+            };
+          }
+
+          const predictionsQuery = db
+            .collection("predictions")
+            .where("matchId", "==", fixtureDoc.id);
+
+          const predictionsSnapshot = await transaction.get(
+            predictionsQuery
+          );
+
+          const selectedPredictions = predictionsSnapshot.docs
+            .filter(doc => {
+              const data = doc.data();
+              return data.powerplay === true && data.playerId;
+            });
+
+          const usageRefs = selectedPredictions.map(doc =>
+            db.collection("playerPowerplayUsage").doc(
+              String(doc.data().playerId)
+            )
+          );
+
+          const usageSnapshots = [];
+
+          // Read all usage documents before performing writes.
+          for (const usageRef of usageRefs) {
+            usageSnapshots.push(
+              await transaction.get(usageRef)
+            );
+          }
+
+          let consumed = 0;
+          let disabled = 0;
+
+          for (let i = 0; i < selectedPredictions.length; i++) {
+            const predictionDoc = selectedPredictions[i];
+            const usageRef = usageRefs[i];
+            const usageSnapshot = usageSnapshots[i];
+
+            const usageData = usageSnapshot.exists
+              ? usageSnapshot.data()
+              : {};
+
+            const usedCount = Number(usageData.usedCount || 0);
+            const fixtureIds = Array.isArray(usageData.fixtureIds)
+              ? usageData.fixtureIds
+              : [];
+
+            // Prevent duplicate consumption for this fixture.
+            if (fixtureIds.includes(fixtureDoc.id)) {
+              continue;
+            }
+
+            // Disable Powerplay if the player has used all five.
+            if (usedCount >= 5) {
+              transaction.update(predictionDoc.ref, {
+                powerplay: false,
+                updatedAt: FieldValue.serverTimestamp()
+              });
+
+              disabled++;
+              continue;
+            }
+
+            transaction.set(usageRef, {
+              playerId: predictionDoc.data().playerId,
+              usedCount: usedCount + 1,
+              fixtureIds: [...fixtureIds, fixtureDoc.id],
+              updatedAt: FieldValue.serverTimestamp()
+            }, { merge: true });
+
+            consumed++;
+          }
+
+          // Automatic lock: do not set a manual override.
+          transaction.update(fixtureRef, {
+            lockWinnerMomPP: true,
+            updatedAt: FieldValue.serverTimestamp()
+          });
+
+          return {
+            locked: true,
+            manualUnlock: false,
+            consumed,
+            disabled
+          };
+        });
+
+        if (result.locked) {
+          fixturesLocked++;
+        }
+
+        if (result.manualUnlock) {
+          manualUnlocksRespected++;
+        }
+
+        powerplaysConsumed += result.consumed;
+        powerplaysDisabled += result.disabled;
+      }
+
+      return res.status(200).json({
+        success: true,
+        fixturesChecked,
+        fixturesLocked,
+        manualUnlocksRespected,
+        powerplaysConsumed,
+        powerplaysDisabled
+      });
+    }
 
     // GET: Retrieve Season Predictions lock statuses.
     if (req.method === "GET") {
