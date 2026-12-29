@@ -1314,6 +1314,14 @@ function renderSelectedPrediction() {
 
   selectedScoringFixture = fixture;
 
+  const canEditAndScore =
+  fixture.status === "Completed" &&
+  !!fixture.winningTeam &&
+  !!fixture.manOfTheMatch &&
+  fixture.innings1 &&
+  fixture.innings1.runs !== null &&
+  fixture.innings1.runs !== undefined;
+
   const prediction = getSelectedPlayerPrediction(fixtureId, playerId);
   const score = getSelectedPlayerScore(fixtureId, playerId);
 
@@ -1332,10 +1340,15 @@ function renderSelectedPrediction() {
   const result = document.createElement("p");
   result.className = "muted";
 
+if (canEditAndScore) {
   result.textContent =
     `Actual Winner: ${fixture.winningTeam} · ` +
     `Actual MOM: ${fixture.manOfTheMatch} · ` +
     `1st Innings Score: ${fixture.innings1.runs}`;
+} else {
+  result.textContent =
+    `Match status: ${fixture.status} — results are not available yet.`;
+}
 
   const predictionHeading = document.createElement("h4");
   predictionHeading.textContent = "Player Predictions";
