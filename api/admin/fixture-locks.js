@@ -11,6 +11,36 @@ async function requireAdmin(req, admin) {
     throw new Error("UNAUTHORIZED");
   }
 
+  function getMatchTimestampIST(date, time) {
+  if (
+    typeof date !== "string" ||
+    typeof time !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !/^\d{2}:\d{2}$/.test(time)
+  ) {
+    return null;
+  }
+
+  const [year, month, day] = date.split("-").map(Number);
+  const [hours, minutes] = time.split(":").map(Number);
+
+  if (
+    month < 1 || month > 12 ||
+    day < 1 || day > 31 ||
+    hours > 23 || minutes > 59
+  ) {
+    return null;
+  }
+
+  return Date.UTC(
+    year,
+    month - 1,
+    day,
+    hours - 5,
+    minutes - 30
+  );
+}
+
   const decoded = await admin.auth().verifyIdToken(token);
 
   if (decoded.admin !== true && decoded.role !== "admin") {
@@ -31,14 +61,14 @@ module.exports = async function handler(req, res) {
   );
   res.setHeader(
     "Access-Control-Allow-Methods",
-    "GET, PUT, OPTIONS"
+    "GET, PUT, POST, OPTIONS"
   );
 
   if (req.method === "OPTIONS") {
     return res.status(204).end();
   }
 
-  if (!["GET", "PUT"].includes(req.method)) {
+  if (!["GET", "PUT", "POST"].includes(req.method)) {
     return res.status(405).json({
       error: "Method not allowed"
     });
@@ -46,9 +76,25 @@ module.exports = async function handler(req, res) {
 
   try {
     const admin = getAdmin();
-    await requireAdmin(req, admin);
 
-    const db = admin.firestore();
+if (req.method === "POST") {
+  const cronSecret = process.env.UFL_CRON_SECRET;
+  const suppliedSecret = req.headers["x-ufl-cron-secret"];
+
+  if (
+    !cronSecret ||
+    typeof suppliedSecret !== "string" ||
+    suppliedSecret !== cronSecret
+  ) {
+    return res.status(401).json({
+      error: "Invalid scheduler authentication."
+    });
+  }
+} else {
+  await requireAdmin(req, admin);
+}
+
+const db = admin.firestore();
     const FieldValue = admin.firestore.FieldValue;
 
     // GET: Retrieve Season Predictions lock statuses.
@@ -149,26 +195,46 @@ module.exports = async function handler(req, res) {
 
       const fixtureData = fixtureSnapshot.data();
 
-      // Handle ordinary lock changes and unlocking.
-      if (field !== "lockWinnerMomPP" || !locked) {
-        transaction.update(fixtureRef, {
-          [field]: locked,
-          updatedAt: FieldValue.serverTimestamp()
-        });
+      // Handle the separate Score lock.
+if (field === "lockScore") {
+  transaction.update(fixtureRef, {
+    lockScore: locked,
+    updatedAt: FieldValue.serverTimestamp()
+  });
 
-        return {
-          powerplaysConsumed: 0,
-          powerplaysDisabled: 0
-        };
-      }
+  return {
+    powerplaysConsumed: 0,
+    powerplaysDisabled: 0
+  };
+}
 
-      // Do not consume Powerplays again if already locked.
-      if (fixtureData.lockWinnerMomPP === true) {
-        return {
-          powerplaysConsumed: 0,
-          powerplaysDisabled: 0
-        };
-      }
+// Record an explicit manual unlock.
+if (!locked) {
+  transaction.update(fixtureRef, {
+    lockWinnerMomPP: false,
+    lockWinnerMomPPOverride: "unlocked",
+    updatedAt: FieldValue.serverTimestamp()
+  });
+
+  return {
+    powerplaysConsumed: 0,
+    powerplaysDisabled: 0
+  };
+}
+
+// Do not consume Powerplays again if already locked.
+// Still record the administrator's explicit manual lock.
+if (fixtureData.lockWinnerMomPP === true) {
+  transaction.update(fixtureRef, {
+    lockWinnerMomPPOverride: "locked",
+    updatedAt: FieldValue.serverTimestamp()
+  });
+
+  return {
+    powerplaysConsumed: 0,
+    powerplaysDisabled: 0
+  };
+}
 
       const predictionsQuery = db
         .collection("predictions")
@@ -242,11 +308,11 @@ module.exports = async function handler(req, res) {
         powerplaysConsumed++;
       }
 
-      transaction.update(fixtureRef, {
-        lockWinnerMomPP: true,
-        updatedAt: FieldValue.serverTimestamp()
-      });
-
+     transaction.update(fixtureRef, {
+  lockWinnerMomPP: true,
+  lockWinnerMomPPOverride: "locked",
+  updatedAt: FieldValue.serverTimestamp()
+});
       return {
         powerplaysConsumed,
         powerplaysDisabled
