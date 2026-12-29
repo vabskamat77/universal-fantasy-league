@@ -1449,11 +1449,15 @@ const impactPlayer = createPredictionSelect(
     total
   );
 
-  list.append(card);
+list.append(card);
 
+if (canEditAndScore) {
   $("#prediction-edit-actions").classList.remove("hidden");
   $("#edit-player-predictions").disabled = false;
   $("#calculate-player-score").disabled = true;
+} else {
+  $("#prediction-edit-actions").classList.add("hidden");
+}
 }
 
 // --------------------------------------------------
