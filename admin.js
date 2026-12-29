@@ -1887,7 +1887,6 @@ $("#refresh-players").addEventListener("click", loadPlayers);
 let settings = {
   teams: [],
   venues: [],
-  startTimes: [],
   squads: []
 };
 
@@ -1916,28 +1915,17 @@ const settingEditors = {
     label: "Venue",
     addLabel: "Add Venue"
   },
-  startTimes: {
-    form: "#time-settings-form",
-    input: "#start-time-input",
-    list: "#time-settings-list",
-    message: "#time-settings-message",
-    save: "#save-time-button",
-    cancel: "#cancel-time-edit",
-    addButton: "#toggle-add-time",
-    label: "Start time",
-    addLabel: "Add Start Time"
-  }
+ 
 };
 
 const editing = {
   teams: null,
   venues: null,
-  startTimes: null,
   squads: null
 };
 
-function settingValue(item, type) {
-  return type === "startTimes" ? item.time : item.name;
+function settingValue(item) {
+  return item.name;
 }
 
 function option(select, value, label) {
@@ -1970,7 +1958,6 @@ async function loadSettings() {
 
     settings.teams ||= [];
     settings.venues ||= [];
-    settings.startTimes ||= [];
     settings.squads ||= [];
 
     renderSettings();
@@ -2130,7 +2117,6 @@ function renderSquads() {
 function renderSettings() {
   renderSimpleSettings("teams");
   renderSimpleSettings("venues");
-  renderSimpleSettings("startTimes");
 
   fillSelect(
     "#squad-team-select",
@@ -2393,14 +2379,6 @@ function populateFixtureSettings() {
     "Select venue",
     venue => venue.name,
     venue => venue.name
-  );
-
-  fillSelect(
-    "#match-start-time",
-    settings.startTimes,
-    "Select start time",
-    time => time.time,
-    time => time.time
   );
 
   fillSelect(
