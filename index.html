@@ -168,17 +168,25 @@
         </div>
 
         <div class="prediction-item">
-          <label for="prediction-powerplay">Powerplay</label>
-          <label class="checkbox-label powerplay-checkbox" for="prediction-powerplay">
-            <input type="checkbox" id="prediction-powerplay">
-            <span>Yes</span>
-          </label>
-          <span id="saved-powerplay" class="saved-prediction"></span>
-          <button type="button" id="save-powerplay" class="primary-button">Submit</button>
-        </div>
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <label for="prediction-powerplay">Powerplay</label>
+    <span id="powerplays-remaining" class="muted">
+      Remaining: Loading...
+    </span>
+  </div>
 
+  <label class="checkbox-label powerplay-checkbox" for="prediction-powerplay">
+    <input type="checkbox" id="prediction-powerplay">
+    <span>Yes</span>
+  </label>
+
+  <span id="saved-powerplay" class="saved-prediction"></span>
+
+  <button type="button" id="save-powerplay" class="primary-button">
+    Submit
+  </button>
+</div>
         
-
       </form>
     </div>
 
