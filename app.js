@@ -1724,6 +1724,7 @@ async function loadAllPredictionsForMatch() {
   }
 }
 
+
 async function loadSelectedPastResult() {
   const fixtureId = resultsMatchSelect.value;
   const playerId = resultsPlayerSelect.value;
@@ -1759,128 +1760,99 @@ async function loadSelectedPastResult() {
 
     pastResultsContent.innerHTML = "";
 
-    function addResultRow(label, value, points = null) {
-      const row = document.createElement("div");
-      row.className = "past-result-row";
-
-      const heading = document.createElement("strong");
-      heading.textContent = label;
-
-      const detail = document.createElement("span");
-      detail.textContent = value;
-
-      row.appendChild(heading);
-      row.appendChild(detail);
-
-      if (points !== null) {
-        const pointsText = document.createElement("span");
-        pointsText.textContent = `${points} points`;
-        row.appendChild(pointsText);
-      }
-
-      pastResultsContent.appendChild(row);
-    }
-
+    // Match heading
     const heading = document.createElement("h3");
+    heading.className = "past-results-heading";
     heading.textContent =
       `Match ${fixture.matchNumber}: ${fixture.team1} vs ${fixture.team2}`;
+
     pastResultsContent.appendChild(heading);
 
-    const playerHeading = document.createElement("p");
-    playerHeading.textContent = `Predictions by ${player.name}`;
-    pastResultsContent.appendChild(playerHeading);
+    // Player subtitle
+    const subtitle = document.createElement("p");
+    subtitle.className = "past-results-subtitle";
+    subtitle.textContent = `Predictions by ${player.name}`;
 
-    addResultRow(
-      "Match Winner",
-      prediction.winner || "No prediction",
-      score.winnerPoints
-    );
+    pastResultsContent.appendChild(subtitle);
 
-    addResultRow(
-      "Actual Winner",
-      fixture.winningTeam || "Not available"
-    );
+    // Main results table
+    const table = document.createElement("table");
+    table.className = "past-results-table";
 
-    addResultRow(
-      "Man of the Match",
-      prediction.mom || "No prediction",
-      score.momPoints
-    );
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
 
-    addResultRow(
-      "Actual Man of the Match",
-      fixture.manOfTheMatch || "Not available"
-    );
+    ["", "Prediction", "Actual", "Points"].forEach(label => {
+      const th = document.createElement("th");
+      th.textContent = label;
+      headerRow.appendChild(th);
+    });
 
-    addResultRow(
-      "1st Innings Score Prediction",
-      prediction.score ?? "No prediction",
-      score.scorePoints
-    );
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
 
-    addResultRow(
-      "Actual 1st Innings Score",
-      fixture.innings1?.runs ?? "Not available"
-    );
+    const tbody = document.createElement("tbody");
 
-    addResultRow(
-      "Powerplay",
-      prediction.powerplay ? "Yes" : "No"
-    );
+    function addTableRow(label, predicted, actual, points) {
+      const row = document.createElement("tr");
 
-    addResultRow(
-  "Powerplay Multiplier",
-  `${score.multiplier}x`
-);
+      [label, predicted, actual, points].forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        row.appendChild(cell);
+      });
 
-    if (Number(fixture.matchNumber) >= 71 &&
-        Number(fixture.matchNumber) <= 74) {
-
-      addResultRow(
-        "Impact Player Prediction",
-        prediction.impactPlayer || "No prediction",
-        score.impactPlayerPoints
-      );
-
-      addResultRow(
-        "Impact Player 50+ Runs Bonus",
-        "",
-        score.impactPlayerRunsPoints
-      );
-
-      addResultRow(
-        "Impact Player 3+ Wickets Bonus",
-        "",
-        score.impactPlayerWicketsPoints
-      );
-
-      addResultRow(
-        "Impact Player also Man of the Match Bonus",
-        "",
-        score.impactPlayerMomPoints
-      );
-
-      addResultRow(
-        "Team 1 Actual Impact Player",
-        fixture.impactPlayer1?.player || "Not available"
-      );
-
-      addResultRow(
-        "Team 2 Actual Impact Player",
-        fixture.impactPlayer2?.player || "Not available"
-      );
+      tbody.appendChild(row);
     }
 
-    addResultRow(
-      "Perfect Prediction Bonus",
-      "",
-      score.bonusPoints
+    addTableRow(
+      "Match Winner",
+      prediction.winner || "No Prediction",
+      fixture.winningTeam || "Not available",
+      score.winnerPoints ?? 0
     );
 
-    addResultRow(
-      "Total Points",
-      `${score.totalPoints} points`
+    addTableRow(
+      "Man of the Match",
+      prediction.mom || "No Prediction",
+      fixture.manOfTheMatch || "Not available",
+      score.momPoints ?? 0
     );
+
+    addTableRow(
+      "1st Innings Score",
+      prediction.score ?? "No Prediction",
+      fixture.innings1?.runs ?? "Not available",
+      score.scorePoints ?? 0
+    );
+
+    table.appendChild(tbody);
+    pastResultsContent.appendChild(table);
+
+    // Bottom summary row
+    const summaryTable = document.createElement("table");
+    summaryTable.className = "past-results-summary-table";
+
+    const summaryBody = document.createElement("tbody");
+    const summaryRow = document.createElement("tr");
+
+    const summaryValues = [
+      "Powerplay",
+      prediction.powerplay ? "Yes" : "No",
+      "Total points",
+      score.totalPoints ?? 0
+    ];
+
+    summaryValues.forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = String(value);
+      summaryRow.appendChild(cell);
+    });
+
+    summaryBody.appendChild(summaryRow);
+    summaryTable.appendChild(summaryBody);
+
+    pastResultsContent.appendChild(summaryTable);
 
   } catch (error) {
     console.error("Past Results loading error:", error);
