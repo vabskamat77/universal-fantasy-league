@@ -127,8 +127,6 @@
         <button type="button" class="admin-tab"
           data-fixture-tab="venues">Venue Names</button>
         <button type="button" class="admin-tab"
-          data-fixture-tab="times">Match Start Times</button>
-        <button type="button" class="admin-tab"
           data-fixture-tab="squads">Team Squads</button>
       </nav>
 
@@ -178,10 +176,8 @@
           <label for="match-date">Match date</label>
           <input id="match-date" type="date" required>
 
-          <label for="match-start-time">Match start time</label>
-          <select id="match-start-time" required>
-            <option value="">Select start time</option>
-          </select>
+        <label for="match-start-time">Match start time</label>
+        <input id="match-start-time" type="time" required>
 
           <label for="match-venue">Venue</label>
           <select id="match-venue" required>
@@ -339,44 +335,6 @@
   </div>
 
 </section>
-
-
-<!-- MATCH START TIMES PANEL -->
-<section id="fixture-tab-times" class="fixture-tab-panel hidden">
-
-  <div class="player-list-heading">
-    <h3>Match Start Times</h3>
-    <button type="button" id="toggle-add-time" class="primary-button">
-      Add New Start Time
-    </button>
-  </div>
-
-  <p class="muted">Manage the available match start times.</p>
-
-  <form id="time-settings-form" class="admin-form hidden">
-    <h3>Add Start Time</h3>
-
-    <label for="start-time-input">Start time</label>
-    <input id="start-time-input" type="time" required>
-
-    <button type="submit" class="primary-button" id="save-time-button">
-      Add Start Time
-    </button>
-
-    <button type="button" class="quiet-button" id="cancel-time-edit">
-      Cancel
-    </button>
-  </form>
-
-  <p id="time-settings-message" class="message"></p>
-
-  <h4>Registered Start Times</h4>
-  <div id="time-settings-list" class="player-list">
-    <p class="muted">Loading start times...</p>
-  </div>
-
-</section>
-
 
 <!-- TEAM SQUADS PANEL -->
 <section id="fixture-tab-squads" class="fixture-tab-panel hidden">
