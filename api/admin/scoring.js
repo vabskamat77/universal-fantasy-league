@@ -433,6 +433,136 @@ module.exports = async (req, res) => {
       const playerId = String(body.playerId || "").trim();
       const matchId = String(body.matchId || "").trim();
 
+      if (req.method === "POST") {
+  const body = req.body || {};
+
+  // ADMIN SEASON PREDICTION EDIT
+  if (body.type === "seasonPredictions") {
+    const playerId = String(body.playerId || "").trim();
+    const stage = String(body.stage || "").toLowerCase();
+
+    if (!playerId) {
+      badRequest("Player is required.");
+    }
+
+    if (!["p1", "r1"].includes(stage)) {
+      badRequest("Select a valid prediction stage.");
+    }
+
+    const topFour = body.topFour;
+    const finalWinner = String(body.finalWinner || "").trim();
+
+    if (
+      !Array.isArray(topFour) ||
+      topFour.length !== 4 ||
+      topFour.some(team => typeof team !== "string" || !team.trim())
+    ) {
+      badRequest("Select all four teams in finishing order.");
+    }
+
+    const cleanTopFour = topFour.map(team => team.trim());
+
+    if (new Set(cleanTopFour).size !== 4) {
+      badRequest("Each finishing position must have a different team.");
+    }
+
+    if (!finalWinner) {
+      badRequest("Select the predicted Final winner.");
+    }
+
+    const teamsSnapshot = await db.collection("fixtureTeams").get();
+
+    const validTeams = new Set(
+      teamsSnapshot.docs
+        .map(doc => String(doc.data().name || "").trim())
+        .filter(Boolean)
+    );
+
+    if (
+      cleanTopFour.some(team => !validTeams.has(team)) ||
+      !validTeams.has(finalWinner)
+    ) {
+      badRequest("One or more selected teams are not valid league teams.");
+    }
+
+    const playerRef = db.collection("players").doc(playerId);
+    const seasonRef = db.collection("seasonPredictions").doc(playerId);
+    const pointsRef = db.collection("leagueSettings").doc("points");
+
+    const result = await db.runTransaction(async transaction => {
+      const [
+        playerSnapshot,
+        seasonSnapshot,
+        pointsSnapshot
+      ] = await Promise.all([
+        transaction.get(playerRef),
+        transaction.get(seasonRef),
+        transaction.get(pointsRef)
+      ]);
+
+      if (!playerSnapshot.exists) {
+        badRequest("Player not found.");
+      }
+
+      const existing = seasonSnapshot.exists
+        ? seasonSnapshot.data()
+        : {};
+
+      const prediction = {
+        topFour: cleanTopFour,
+        finalWinner
+      };
+
+      const updated = {
+        playerId,
+        [stage]: prediction,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      };
+
+      const p1 = stage === "p1" ? prediction : existing.p1;
+      const r1 = stage === "r1" ? prediction : existing.r1;
+
+      let penalty = null;
+
+      if (r1) {
+        if (!p1) {
+          badRequest("P1 predictions are required before R1.");
+        }
+
+        const points = pointsSnapshot.exists
+          ? pointsSnapshot.data()
+          : {};
+
+        penalty = calculateSeasonRevisionPenalty(
+          p1,
+          r1,
+          points
+        );
+
+        updated.r1Penalty = penalty;
+      } else if (existing.r1Penalty) {
+        updated.r1Penalty =
+          admin.firestore.FieldValue.delete();
+      }
+
+      transaction.set(seasonRef, updated, { merge: true });
+
+      return {
+        prediction,
+        penalty
+      };
+    });
+
+    return res.status(200).json({
+      message: `${stage.toUpperCase()} prediction updated successfully.`,
+      stage,
+      ...result
+    });
+  }
+
+  const playerId = String(body.playerId || "").trim();
+  const matchId = String(body.matchId || "").trim();
+
       if (!playerId || !matchId) {
         badRequest("Player and fixture are required.");
       }
