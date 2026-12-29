@@ -204,40 +204,70 @@
   </article>
 
 </section>
+   
+    <!-- PREDICTIONS & RESULTS -->
+<section id="player-tab-results" class="player-tab-panel hidden">
 
+  <article class="panel">
 
-      
-      <!-- Predictions & Results -->
-      <section id="player-tab-results" class="player-tab-panel hidden">
+    <p class="eyebrow">PLAYER CENTRE</p>
+    <h3>Predictions & Results</h3>
 
-        <article class="panel">
+    <!-- SUB-TAB NAVIGATION -->
+    <nav class="admin-tabs player-results-tabs">
+      <button
+        type="button"
+        class="admin-tab active"
+        data-results-tab="predictions">
+        Predictions
+      </button>
 
-          <p class="eyebrow">MATCH HISTORY</p>
-          <h3>Predictions & Results</h3>
+      <button
+        type="button"
+        class="admin-tab"
+        data-results-tab="results">
+        Results
+      </button>
+    </nav>
 
-          <label for="results-match-select">
-            Select Match
-          </label>
+    <!-- PREDICTIONS SUB-TAB -->
+    <div id="results-subtab-predictions" class="results-subtab">
 
-          <select id="results-match-select">
-            <option value="">No completed matches available</option>
-          </select>
+      <div class="empty-state">
+      </div>
 
-          <label for="results-player-select">
-            View Player
-          </label>
+    </div>
 
-          <select id="results-player-select">
-            <option value="">My Predictions</option>
-          </select>
+    <!-- RESULTS SUB-TAB -->
+    <div id="results-subtab-results" class="results-subtab hidden">
 
-          <div id="past-results-content" class="empty-state">
-            Completed match results and published points will appear here.
-          </div>
+      <p class="eyebrow">MATCH HISTORY</p>
 
-        </article>
+      <label for="results-match-select">
+        Select Match
+      </label>
 
-      </section>
+      <select id="results-match-select">
+        <option value="">No completed matches available</option>
+      </select>
+
+      <label for="results-player-select">
+        View Player
+      </label>
+
+      <select id="results-player-select">
+        <option value="">My Predictions</option>
+      </select>
+
+      <div id="past-results-content" class="empty-state">
+        Completed match results and published points will appear here.
+      </div>
+
+    </div>
+
+  </article>
+
+</section>
 
       <!-- SEASON PREDICTIONS -->
       <section id="player-tab-season-predictions"
