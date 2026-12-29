@@ -1,6 +1,31 @@
 
 const { getAdmin } = require("./_lib/firebaseAdmin");
 
+function getMatchTimestampIST(date, time) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) {
+    throw new Error("Invalid match date.");
+  }
+
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(time || ""))) {
+    throw new Error("Invalid match start time.");
+  }
+
+  const [year, month, day] = date.split("-").map(Number);
+  const [hours, minutes] = time.split(":").map(Number);
+
+  const check = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    throw new Error("Invalid match date.");
+  }
+
+  return Date.UTC(year, month - 1, day, hours - 5, minutes - 30);
+}
+
 module.exports = async (req, res) => {
   res.setHeader(
     "Access-Control-Allow-Origin",
@@ -64,6 +89,174 @@ module.exports = async (req, res) => {
     }
 
     const { fixtureId, playerId } = req.query || {};
+
+    // -----------------------------------------
+    // ALL-PLAYER MATCH PREDICTIONS
+    // -----------------------------------------
+
+    if (req.query?.view === "allPredictions") {
+
+      // Load fixtures and active players for the dropdown.
+      const [fixturesSnapshot, playersSnapshot] = await Promise.all([
+        db.collection("fixtures").get(),
+        db.collection("players").where("active", "==", true).get()
+      ]);
+
+      const fixtures = fixturesSnapshot.docs
+        .filter(doc =>
+          ["Scheduled", "Completed"].includes(doc.data().status)
+        )
+        .map(doc => {
+          const fixture = doc.data();
+
+          return {
+            id: doc.id,
+            matchNumber: fixture.matchNumber,
+            team1: fixture.team1,
+            team2: fixture.team2,
+            date: fixture.date,
+            status: fixture.status
+          };
+        })
+        .sort((a, b) =>
+          Number(a.matchNumber) - Number(b.matchNumber)
+        );
+
+      const players = playersSnapshot.docs
+        .map(doc => ({
+          id: doc.id,
+          name: doc.data().name
+        }))
+        .filter(player => player.name)
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      // Return dropdown options when no match is selected.
+           if (!fixtureId) {
+        return res.status(200).json({
+          fixtures,
+          players
+        });
+      }
+
+      // Verify selected fixture.
+      const fixtureDoc = await db
+        .collection("fixtures")
+        .doc(String(fixtureId))
+        .get();
+
+      if (!fixtureDoc.exists) {
+        return res.status(404).json({
+          error: "Fixture not found."
+        });
+      }
+
+      const fixture = fixtureDoc.data();
+
+      if (!["Scheduled", "Completed"].includes(fixture.status)) {
+        return res.status(403).json({
+          error: "Predictions are unavailable for this fixture."
+        });
+      }
+
+      // Determine Winner, MOM and PP visibility.
+      const override = fixture.lockWinnerMomPPOverride;
+      const startTimestamp = getMatchTimestampIST(
+        fixture.date,
+        fixture.startTime
+      );
+
+      const manuallyUnlocked =
+        override === "unlocked" &&
+        ["Scheduled", "Live"].includes(fixture.status);
+
+      const manuallyLocked = override === "locked";
+
+      const winnerMomPPLocked =
+        fixture.status === "Completed" ||
+        manuallyLocked ||
+        (
+          !manuallyUnlocked &&
+          (
+            fixture.lockWinnerMomPP === true ||
+            fixture.status !== "Scheduled" ||
+            Date.now() >= startTimestamp
+          )
+        );
+
+      // Score has its own independent lock.
+      const scoreLocked = fixture.lockScore === true;
+
+      // Retrieve every active player's prediction.
+      const predictionRefs = players.map(player =>
+        db.collection("predictions").doc(
+          `${fixtureId}_${player.id}`
+        )
+      );
+
+      const predictionDocs = predictionRefs.length
+        ? await db.getAll(...predictionRefs)
+        : [];
+
+      const predictionMap = new Map(
+        predictionDocs.map(doc => [
+          doc.id,
+          doc.exists ? doc.data() : {}
+        ])
+      );
+
+      const results = players.map(player => {
+        const prediction =
+          predictionMap.get(`${fixtureId}_${player.id}`) || {};
+
+        return {
+          playerId: player.id,
+          playerName: player.name,
+
+          winner: winnerMomPPLocked
+            ? prediction.winner || null
+            : null,
+
+          mom: winnerMomPPLocked
+            ? prediction.mom || null
+            : null,
+
+          powerplay: winnerMomPPLocked
+            ? prediction.powerplay === true
+              ? true
+              : prediction.powerplay === false
+                ? false
+                : null
+            : null,
+
+          score: scoreLocked
+            ? Number.isInteger(prediction.score)
+              ? prediction.score
+              : null
+            : null
+        };
+      });
+
+      return res.status(200).json({
+        fixture: {
+          id: fixtureDoc.id,
+          matchNumber: fixture.matchNumber,
+          team1: fixture.team1,
+          team2: fixture.team2,
+          date: fixture.date,
+          status: fixture.status
+        },
+
+        visibility: {
+          winner: winnerMomPPLocked,
+          mom: winnerMomPPLocked,
+          powerplay: winnerMomPPLocked,
+          score: scoreLocked
+        },
+
+        players: results
+      });
+
+    } 
 
     // Load dropdown options when no fixture/player is selected.
     if (!fixtureId && !playerId) {
