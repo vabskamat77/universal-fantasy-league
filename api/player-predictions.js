@@ -139,22 +139,19 @@ module.exports = async (req, res) => {
   .collection("leagueSettings")
   .doc("points");
 
-const [seasonDoc, lockDoc, fixturesSnapshot, pointsDoc] =
+const [seasonDoc, lockDoc, teamsSnapshot, pointsDoc] =
   await Promise.all([
     seasonRef.get(),
     lockRef.get(),
-    db.collection("fixtures").get(),
+    db.collection("fixtureTeams").get(),
     pointsRef.get()
   ]);
 
-        const teams = new Set();
+const teams = teamsSnapshot.docs
+  .map(doc => String(doc.data().name || "").trim())
+  .filter(Boolean);
 
-        fixturesSnapshot.docs.forEach(doc => {
-          const fixture = doc.data();
-
-          if (fixture.team1) teams.add(String(fixture.team1).trim());
-          if (fixture.team2) teams.add(String(fixture.team2).trim());
-        });
+const uniqueTeams = [...new Set(teams)].sort();
 
         const locks = lockDoc.exists ? lockDoc.data() : {};
         const saved = seasonDoc.exists ? seasonDoc.data() : {};
@@ -162,7 +159,7 @@ const [seasonDoc, lockDoc, fixturesSnapshot, pointsDoc] =
      const points = pointsDoc.exists ? pointsDoc.data() : {};
 
 return res.status(200).json({
-  teams: [...teams].filter(Boolean).sort(),
+  teams: uniqueTeams,
   p1Locked: locks.p1Locked === true,
   r1Locked: locks.r1Locked === true,
   p1: saved.p1 || null,
@@ -213,16 +210,13 @@ return res.status(200).json({
       }
 
       // Verify selections against the actual league teams.
-      const fixturesSnapshot = await db.collection("fixtures").get();
-      const validTeams = new Set();
+      const teamsSnapshot = await db.collection("fixtureTeams").get();
 
-      fixturesSnapshot.docs.forEach(doc => {
-        const fixture = doc.data();
-
-        if (fixture.team1) validTeams.add(String(fixture.team1).trim());
-        if (fixture.team2) validTeams.add(String(fixture.team2).trim());
-      });
-
+const validTeams = new Set(
+  teamsSnapshot.docs
+    .map(doc => String(doc.data().name || "").trim())
+    .filter(Boolean)
+);
       if (
         cleanTopFour.some(team => !validTeams.has(team)) ||
         !validTeams.has(finalWinner)
