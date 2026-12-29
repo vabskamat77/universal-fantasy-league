@@ -1364,6 +1364,9 @@ powerplayUsedLimit =
     if (!response.ok) {
       throw new Error(result.error || "Unable to load Powerplay prediction.");
     }
+   
+    document.querySelector("#powerplays-remaining").textContent =
+  `Remaining: ${powerplayRemaining}`;
 
     powerplayInput.checked = result.powerplay === true;
     updateSavedPrediction(
