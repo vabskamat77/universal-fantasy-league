@@ -407,14 +407,26 @@ module.exports = async (req, res) => {
         ...doc.data()
       }));
 
-      const seasonPredictions = seasonPredictionsSnapshot.docs.map(doc => ({
-  id: doc.id,
-  ...doc.data()
-     }));
-      
-      const pointsSettings = pointsSnapshot.exists
-        ? pointsSnapshot.data()
-        : {};
+     const pointsSettings = pointsSnapshot.exists
+  ? pointsSnapshot.data()
+  : {};
+
+const seasonPredictions = seasonPredictionsSnapshot.docs.map(doc => {
+  const record = {
+    id: doc.id,
+    ...doc.data()
+  };
+
+  if (record.p1 && record.r1) {
+    record.r1Penalty = calculateSeasonRevisionPenalty(
+      record.p1,
+      record.r1,
+      pointsSettings
+    );
+  }
+
+  return record;
+});
 
      return res.status(200).json({
        players,
