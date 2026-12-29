@@ -48,6 +48,139 @@ module.exports = async function handler(req, res) {
     const admin = getAdmin();
     await requireAdmin(req, admin);
 
+    // TEMPORARY ESPN TEST - READ ONLY.
+    if (
+      req.method === "GET" &&
+      String(req.query?.testEspn || "") === "1"
+    ) {
+      const espnUrl =
+        "https://www.cricinfo.com/series/new-zealand-in-australia-2026-27-1528680/australia-vs-new-zealand-3rd-test-1528713/full-scorecard";
+
+      const response = await fetch(espnUrl, {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+          "Accept":
+            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9"
+        },
+        signal: AbortSignal.timeout(20000)
+      });
+
+      const html = await response.text();
+
+      if (!response.ok) {
+        return res.status(200).json({
+          success: false,
+          stage: "ESPN_FETCH",
+          httpStatus: response.status,
+          finalUrl: response.url,
+          htmlLength: html.length,
+          message: "ESPN rejected the server-side request."
+        });
+      }
+
+      const scriptMatch = html.match(
+        /<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i
+      );
+
+      if (!scriptMatch) {
+        return res.status(200).json({
+          success: false,
+          stage: "HTML_PARSE",
+          httpStatus: response.status,
+          htmlLength: html.length,
+          message: "__NEXT_DATA__ was not found."
+        });
+      }
+
+      let pageData;
+
+      try {
+        pageData = JSON.parse(scriptMatch[1]);
+      } catch (error) {
+        return res.status(200).json({
+          success: false,
+          stage: "JSON_PARSE",
+          message: "Unable to parse ESPN embedded JSON."
+        });
+      }
+
+      const targetId = "1528713";
+      const matches = [];
+      const seen = new Set();
+      let visited = 0;
+
+      function findMatchObjects(obj, path = "$", depth = 0) {
+        if (
+          !obj ||
+          typeof obj !== "object" ||
+          seen.has(obj) ||
+          depth > 40 ||
+          visited > 200000
+        ) {
+          return;
+        }
+
+        seen.add(obj);
+        visited++;
+
+        if (!Array.isArray(obj)) {
+          const idMatches =
+            String(obj.id ?? "") === targetId ||
+            String(obj.objectId ?? "") === targetId ||
+            String(obj._uid ?? "") === targetId;
+
+          if (idMatches) {
+            matches.push({
+              path,
+              keys: Object.keys(obj),
+              id: obj.id ?? null,
+              objectId: obj.objectId ?? null,
+              name: obj.name ?? null,
+              status: obj.status ?? null,
+              liveInning: obj.liveInning ?? null,
+              liveOvers: obj.liveOvers ?? null,
+              liveBalls: obj.liveBalls ?? null,
+              teams: Array.isArray(obj.teams)
+                ? obj.teams.map(team => ({
+                    name: team.name ?? null,
+                    score: team.score ?? null,
+                    scoreInfo: team.scoreInfo ?? null,
+                    inningNumbers: team.inningNumbers ?? null
+                  }))
+                : null
+            });
+          }
+        }
+
+        if (Array.isArray(obj)) {
+          obj.forEach((value, index) => {
+            findMatchObjects(value, `${path}[${index}]`, depth + 1);
+          });
+        } else {
+          for (const [key, value] of Object.entries(obj)) {
+            findMatchObjects(value, `${path}.${key}`, depth + 1);
+          }
+        }
+      }
+
+      findMatchObjects(pageData);
+
+      return res.status(200).json({
+        success: true,
+        stage: "ESPN_TEST_COMPLETE",
+        httpStatus: response.status,
+        finalUrl: response.url,
+        htmlLength: html.length,
+        nextDataFound: true,
+        targetMatchId: targetId,
+        matchingRecords: matches.length,
+        visitedObjects: visited,
+        matches
+      });
+    }
+
     const db = admin.firestore();
     const FieldValue = admin.firestore.FieldValue;
 
