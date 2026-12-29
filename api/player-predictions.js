@@ -16,6 +16,14 @@ function getMatchTimestampIST(date, time) {
   return Date.UTC(year, month - 1, day, hours - 5, minutes - 30);
 }
 
+ function getPowerplayLimit(settings = {}) {
+  const configuredLimit = Number(settings.powerplayLimit);
+
+  return Number.isInteger(configuredLimit) && configuredLimit >= 0
+    ? configuredLimit
+    : 5;
+}
+
 function isPlayoffMatch(fixture) {
   const matchNumber = Number(fixture.matchNumber);
   return matchNumber >= 71 && matchNumber <= 74;
@@ -351,9 +359,9 @@ const settingsDoc = await db
   .doc("points")
   .get();
 
-const powerplayLimit = settingsDoc.exists
-  ? Number(settingsDoc.data().powerplayLimit ?? 5)
-  : 5;
+const powerplayLimit = getPowerplayLimit(
+  settingsDoc.exists ? settingsDoc.data() : {}
+);
       const prediction = predictionDoc.exists ? predictionDoc.data() : {};
 
 return res.status(200).json({
@@ -560,9 +568,9 @@ const settingsDoc = await db
   .doc("points")
   .get();
 
-const powerplayLimit = settingsDoc.exists
-  ? Number(settingsDoc.data().powerplayLimit ?? 5)
-  : 5;
+const powerplayLimit = getPowerplayLimit(
+  settingsDoc.exists ? settingsDoc.data() : {}
+);
 
 if (powerplayUsed >= powerplayLimit) {
   return res.status(400).json({
