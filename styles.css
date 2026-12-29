@@ -799,3 +799,11 @@ select optgroup {
     grid-template-columns: 1fr;
   }
 }
+#powerplays-remaining {
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: normal;
+}
+
