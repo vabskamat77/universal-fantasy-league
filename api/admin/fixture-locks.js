@@ -146,6 +146,28 @@ const db = admin.firestore();
 
           const currentFixture = currentSnapshot.data();
 
+          const pointsSettingsRef = db
+  .collection("leagueSettings")
+  .doc("points");
+
+const pointsSettingsSnapshot = await transaction.get(
+  pointsSettingsRef
+);
+
+const pointsSettings = pointsSettingsSnapshot.exists
+  ? pointsSettingsSnapshot.data()
+  : {};
+
+const configuredPowerplayLimit = Number(
+  pointsSettings.powerplayLimit
+);
+
+const powerplayLimit =
+  Number.isInteger(configuredPowerplayLimit) &&
+  configuredPowerplayLimit >= 0
+    ? configuredPowerplayLimit
+    : 5;
+
           // Respect an administrator's explicit manual unlock.
           if (
             currentFixture.lockWinnerMomPPOverride === "unlocked"
@@ -220,7 +242,7 @@ const db = admin.firestore();
             }
 
             // Disable Powerplay if the player has used all five.
-            if (usedCount >= 5) {
+            if (usedCount >= powerplayLimit) {
               transaction.update(predictionDoc.ref, {
                 powerplay: false,
                 updatedAt: FieldValue.serverTimestamp()
@@ -373,6 +395,27 @@ const db = admin.firestore();
       }
 
       const fixtureData = fixtureSnapshot.data();
+      const pointsSettingsRef = db
+  .collection("leagueSettings")
+  .doc("points");
+
+const pointsSettingsSnapshot = await transaction.get(
+  pointsSettingsRef
+);
+
+const pointsSettings = pointsSettingsSnapshot.exists
+  ? pointsSettingsSnapshot.data()
+  : {};
+
+const configuredPowerplayLimit = Number(
+  pointsSettings.powerplayLimit
+);
+
+const powerplayLimit =
+  Number.isInteger(configuredPowerplayLimit) &&
+  configuredPowerplayLimit >= 0
+    ? configuredPowerplayLimit
+    : 5;
 
       // Handle the separate Score lock.
 if (field === "lockScore") {
@@ -467,7 +510,7 @@ if (fixtureData.lockWinnerMomPP === true) {
         }
 
         // The player has already used all five Powerplays.
-        if (usedCount >= 5) {
+        if (usedCount >= powerplayLimit) {
           transaction.update(predictionDoc.ref, {
             powerplay: false,
             updatedAt: FieldValue.serverTimestamp()
