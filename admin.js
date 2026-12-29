@@ -104,184 +104,211 @@ async function loadSeasonPredictionLocks() {
 
 let seasonAdminData = null;
 let seasonAdminTeams = [];
-let seasonAdminEditing = false;
+
+const seasonAdminEditing = {
+  p1: false,
+  r1: false
+};
 
 async function loadSeasonAdminData() {
-  const playerSelect = document.getElementById("season-admin-player-select");
-  const stageSelect = document.getElementById("season-admin-stage-select");
   const message = document.getElementById("season-admin-message");
+  const playerSelect = document.getElementById("season-admin-player-select");
+
+  message.textContent = "";
 
   try {
-    message.textContent = "Loading player season predictions...";
-
     const [scoring, fixtureSettings] = await Promise.all([
       api("/api/admin/scoring"),
       api("/api/admin/fixture-settings")
     ]);
 
     seasonAdminData = scoring;
-    seasonAdminTeams = (fixtureSettings.teams || [])
-      .map(team => team.name)
-      .filter(Boolean);
 
-    const currentPlayer = playerSelect.value;
+    seasonAdminTeams = Array.isArray(fixtureSettings.teams)
+      ? fixtureSettings.teams.map(team => team.name)
+      : [];
 
-    playerSelect.replaceChildren();
+    const previousPlayer = playerSelect.value;
 
-    const placeholder = document.createElement("option");
-    placeholder.value = "";
-    placeholder.textContent = "Select Player";
-    playerSelect.appendChild(placeholder);
+    playerSelect.innerHTML = '<option value="">Select player</option>';
 
     (scoring.players || [])
       .slice()
-      .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
       .forEach(player => {
         const option = document.createElement("option");
         option.value = player.id;
-        option.textContent = player.name || player.id;
+        option.textContent = player.name;
         playerSelect.appendChild(option);
       });
 
-    if ((scoring.players || []).some(player => player.id === currentPlayer)) {
-      playerSelect.value = currentPlayer;
+    if (previousPlayer && (scoring.players || []).some(p => p.id === previousPlayer)) {
+      playerSelect.value = previousPlayer;
     }
 
-    stageSelect.disabled = !playerSelect.value;
     renderSeasonAdminPrediction();
-    message.textContent = "";
-
   } catch (error) {
     console.error("Error loading player season predictions:", error);
-    message.textContent = error.message || "Unable to load player season predictions.";
+    message.textContent = error.message || "Unable to load season predictions.";
   }
+}
+
+function getSeasonAdminRecord() {
+  const playerId = document.getElementById("season-admin-player-select").value;
+
+  return (seasonAdminData?.seasonPredictions || []).find(
+    item => item.playerId === playerId || item.id === playerId
+  );
+}
+
+function renderSeasonAdminStage(stage) {
+  const record = getSeasonAdminRecord();
+  const prediction = record && record[stage];
+
+  const display = document.getElementById(`season-admin-${stage}-display`);
+  const editButton = document.getElementById(`season-admin-${stage}-edit-button`);
+  const editForm = document.getElementById(`season-admin-${stage}-edit-form`);
+
+  display.innerHTML = "";
+  editButton.classList.add("hidden");
+  editForm.classList.add("hidden");
+
+  if (!prediction) {
+    display.innerHTML = `
+      <p class="muted">
+        No ${stage.toUpperCase()} prediction has been saved.
+      </p>
+    `;
+    return;
+  }
+
+  display.innerHTML = `
+    <div class="scoring-card">
+      <h4>${stage.toUpperCase()} — Top 4 Teams</h4>
+      <ol>
+        ${(prediction.topFour || []).map(team =>
+          `<li>${escapeHtml(team)}</li>`
+        ).join("")}
+      </ol>
+      <p>
+        <strong>Final Winner:</strong>
+        ${escapeHtml(prediction.finalWinner || "—")}
+      </p>
+    </div>
+  `;
+
+  editButton.classList.remove("hidden");
+}
+
+function renderSeasonAdminPenalty() {
+  const penaltyDisplay = document.getElementById("season-admin-penalty-display");
+  const record = getSeasonAdminRecord();
+
+  penaltyDisplay.innerHTML = "";
+
+  if (!record || !record.r1) {
+    penaltyDisplay.innerHTML = `
+      <p class="muted">
+        R1 penalty information will appear once an R1 prediction is saved.
+      </p>
+    `;
+    return;
+  }
+
+  const penalty = record.r1Penalty;
+
+  if (!penalty) {
+    penaltyDisplay.innerHTML = `
+      <p class="muted">R1 penalty information is not available.</p>
+    `;
+    return;
+  }
+
+  penaltyDisplay.innerHTML = `
+    <div class="scoring-card">
+      <h4>R1 Revision Penalty Breakdown</h4>
+
+      <p>
+        <strong>Team changes:</strong>
+        ${penalty.teamChanges || 0}
+        × configured penalty rate
+        = ${penalty.teamChangePenalty || 0} points
+      </p>
+
+      <p>
+        <strong>Position shuffle:</strong>
+        ${penalty.positionShuffled ? "Yes" : "No"}
+        — ${penalty.positionShufflePenalty || 0} points
+      </p>
+
+      <p>
+        <strong>Final winner changed:</strong>
+        ${penalty.finalWinnerChanged ? "Yes" : "No"}
+        — ${penalty.finalWinnerChangePenalty || 0} points
+      </p>
+
+      <hr>
+
+      <h4>
+        Total penalty: ${penalty.totalPenalty || 0} points
+      </h4>
+    </div>
+  `;
 }
 
 function renderSeasonAdminPrediction() {
   const playerId = document.getElementById("season-admin-player-select").value;
-  const stage = document.getElementById("season-admin-stage-select").value;
-
-  const display = document.getElementById("season-admin-prediction-display");
-  const editForm = document.getElementById("season-admin-edit-form");
-  const editButton = document.getElementById("season-admin-edit-button");
-  const penaltyDisplay = document.getElementById("season-admin-penalty-display");
   const message = document.getElementById("season-admin-message");
 
-  display.replaceChildren();
-  penaltyDisplay.replaceChildren();
-  editForm.hidden = true;
-  editButton.hidden = true;
-  seasonAdminEditing = false;
   message.textContent = "";
 
-  if (!playerId || !stage || !seasonAdminData) {
+  seasonAdminEditing.p1 = false;
+  seasonAdminEditing.r1 = false;
+
+  document.getElementById("season-admin-p1-edit-form").classList.add("hidden");
+  document.getElementById("season-admin-r1-edit-form").classList.add("hidden");
+
+  if (!playerId || !seasonAdminData) {
+    document.getElementById("season-admin-p1-display").innerHTML =
+      '<p class="muted">Select a player to view P1 prediction.</p>';
+
+    document.getElementById("season-admin-r1-display").innerHTML =
+      '<p class="muted">Select a player to view R1 prediction.</p>';
+
+    document.getElementById("season-admin-p1-edit-button").classList.add("hidden");
+    document.getElementById("season-admin-r1-edit-button").classList.add("hidden");
+    document.getElementById("season-admin-penalty-display").innerHTML = "";
     return;
   }
 
-  const seasonPrediction = (seasonAdminData.seasonPredictions || [])
-    .find(item => item.playerId === playerId || item.id === playerId);
-
-  const prediction = seasonPrediction?.[stage];
-
-  if (!prediction) {
-    const text = document.createElement("p");
-    text.textContent = `No ${stage.toUpperCase()} prediction has been saved for this player.`;
-    display.appendChild(text);
-    return;
-  }
-
-  const heading = document.createElement("h4");
-  heading.textContent = `${stage.toUpperCase()} Saved Prediction`;
-  display.appendChild(heading);
-
-  const list = document.createElement("ol");
-
-  (prediction.topFour || []).forEach(team => {
-    const item = document.createElement("li");
-    item.textContent = team;
-    list.appendChild(item);
-  });
-
-  display.appendChild(list);
-
-  const winner = document.createElement("p");
-  winner.textContent = `Final Winner: ${prediction.finalWinner || "Not set"}`;
-  display.appendChild(winner);
-
-  editButton.hidden = false;
-
-  if (stage === "r1") {
-    const p1 = seasonPrediction?.p1;
-    const penalty = seasonPrediction?.r1Penalty;
-
-    const penaltyHeading = document.createElement("h4");
-    penaltyHeading.textContent = "R1 Penalty Breakdown";
-    penaltyDisplay.appendChild(penaltyHeading);
-
-    if (!p1) {
-      const note = document.createElement("p");
-      note.textContent = "P1 prediction is not available.";
-      penaltyDisplay.appendChild(note);
-    } else if (penalty) {
-      const rows = [
-        ["Team changes", `${penalty.teamChanges ?? 0} × penalty rate = ${penalty.teamChangePenalty ?? 0}`],
-        ["Position shuffle", `${penalty.positionShuffled ? "Yes" : "No"} — ${penalty.positionShufflePenalty ?? 0}`],
-        ["Final winner changed", `${penalty.finalWinnerChanged ? "Yes" : "No"} — ${penalty.finalWinnerChangePenalty ?? 0}`],
-        ["Total penalty", penalty.totalPenalty ?? 0]
-      ];
-
-      rows.forEach(([label, value]) => {
-        const row = document.createElement("p");
-        row.textContent = `${label}: ${value}`;
-        penaltyDisplay.appendChild(row);
-      });
-    } else {
-      const note = document.createElement("p");
-      note.textContent = "No penalty breakdown is available yet.";
-      penaltyDisplay.appendChild(note);
-    }
-  }
+  renderSeasonAdminStage("p1");
+  renderSeasonAdminStage("r1");
+  renderSeasonAdminPenalty();
 }
 
-function startSeasonAdminEdit() {
-  const playerId = document.getElementById("season-admin-player-select").value;
-  const stage = document.getElementById("season-admin-stage-select").value;
+function startSeasonAdminEdit(stage) {
+  const record = getSeasonAdminRecord();
+  const prediction = record && record[stage];
 
-  const seasonPrediction = (seasonAdminData?.seasonPredictions || [])
-    .find(item => item.playerId === playerId || item.id === playerId);
+  if (!prediction) return;
 
-  const prediction = seasonPrediction?.[stage];
-
-  const editForm = document.getElementById("season-admin-edit-form");
-  const editActions = document.getElementById("season-admin-edit-actions");
-  const message = document.getElementById("season-admin-message");
-
-  if (!prediction) {
-    message.textContent = "There is no saved prediction to edit.";
+  if (stage === "r1" && !record.p1) {
+    document.getElementById("season-admin-message").textContent =
+      "P1 must be saved before R1 can be edited.";
     return;
   }
 
-  if (stage === "r1" && !seasonPrediction?.p1) {
-    message.textContent = "A saved P1 prediction is required before editing R1.";
-    return;
-  }
-
-  const selectIds = [
-    "season-admin-team-1",
-    "season-admin-team-2",
-    "season-admin-team-3",
-    "season-admin-team-4",
-    "season-admin-final-winner"
+  const fields = [
+    `season-admin-${stage}-team-1`,
+    `season-admin-${stage}-team-2`,
+    `season-admin-${stage}-team-3`,
+    `season-admin-${stage}-team-4`,
+    `season-admin-${stage}-final-winner`
   ];
 
-  selectIds.forEach((id, index) => {
+  fields.forEach(id => {
     const select = document.getElementById(id);
-    select.replaceChildren();
-
-    const placeholder = document.createElement("option");
-    placeholder.value = "";
-    placeholder.textContent = index === 4 ? "Select Final Winner" : `Select Team ${index + 1}`;
-    select.appendChild(placeholder);
+    select.innerHTML = '<option value="">Select team</option>';
 
     seasonAdminTeams.forEach(team => {
       const option = document.createElement("option");
@@ -291,54 +318,56 @@ function startSeasonAdminEdit() {
     });
   });
 
-  const values = [
-    ...(prediction.topFour || []),
-    prediction.finalWinner || ""
-  ];
-
-  selectIds.forEach((id, index) => {
-    document.getElementById(id).value = values[index] || "";
+  (prediction.topFour || []).forEach((team, index) => {
+    document.getElementById(
+      `season-admin-${stage}-team-${index + 1}`
+    ).value = team;
   });
 
-  editForm.hidden = false;
-  if (editActions) editActions.hidden = false;
+  document.getElementById(
+    `season-admin-${stage}-final-winner`
+  ).value = prediction.finalWinner || "";
 
-  seasonAdminEditing = true;
-  message.textContent = "Edit the prediction and then save your changes.";
+  document.getElementById(
+    `season-admin-${stage}-edit-form`
+  ).classList.remove("hidden");
+
+  seasonAdminEditing[stage] = true;
+
+  document.getElementById("season-admin-message").textContent = "";
 }
 
-async function saveSeasonAdminPrediction() {
+async function saveSeasonAdminPrediction(stage) {
   const playerId = document.getElementById("season-admin-player-select").value;
-  const stage = document.getElementById("season-admin-stage-select").value;
   const message = document.getElementById("season-admin-message");
-  const saveButton = document.getElementById("season-admin-save-button");
 
   const topFour = [
-    document.getElementById("season-admin-team-1").value,
-    document.getElementById("season-admin-team-2").value,
-    document.getElementById("season-admin-team-3").value,
-    document.getElementById("season-admin-team-4").value
+    document.getElementById(`season-admin-${stage}-team-1`).value,
+    document.getElementById(`season-admin-${stage}-team-2`).value,
+    document.getElementById(`season-admin-${stage}-team-3`).value,
+    document.getElementById(`season-admin-${stage}-team-4`).value
   ];
 
-  const finalWinner = document.getElementById("season-admin-final-winner").value;
+  const finalWinner = document.getElementById(
+    `season-admin-${stage}-final-winner`
+  ).value;
 
-  if (!playerId || !["p1", "r1"].includes(stage)) {
-    message.textContent = "Please select a player and prediction stage.";
+  if (!playerId) {
+    message.textContent = "Select a player.";
     return;
   }
 
   if (topFour.some(team => !team) || !finalWinner) {
-    message.textContent = "Please complete all four positions and select the final winner.";
+    message.textContent = "Select all four positions and the Final winner.";
     return;
   }
 
   if (new Set(topFour).size !== 4) {
-    message.textContent = "Each finishing position must have a different team.";
+    message.textContent = "Each Top 4 position must have a different team.";
     return;
   }
 
-  saveButton.disabled = true;
-  message.textContent = "Saving prediction...";
+  message.textContent = `Saving ${stage.toUpperCase()} prediction...`;
 
   try {
     await api("/api/admin/scoring", {
@@ -352,56 +381,55 @@ async function saveSeasonAdminPrediction() {
       }
     });
 
-    const updatedData = await api("/api/admin/scoring");
-    seasonAdminData = updatedData;
+    seasonAdminData = await api("/api/admin/scoring");
+
+    seasonAdminEditing[stage] = false;
 
     renderSeasonAdminPrediction();
 
-    message.textContent = `${stage.toUpperCase()} prediction saved successfully.`;
+    message.textContent =
+      `${stage.toUpperCase()} prediction updated successfully.`;
+
   } catch (error) {
     console.error("Error saving season prediction:", error);
-    message.textContent = error.message || "Unable to save prediction.";
-  } finally {
-    saveButton.disabled = false;
+    message.textContent =
+      error.message || "Unable to save season prediction.";
   }
 }
 
-// Player Season Predictions editor event listeners
+function cancelSeasonAdminEdit(stage) {
+  seasonAdminEditing[stage] = false;
 
+  document.getElementById(
+    `season-admin-${stage}-edit-form`
+  ).classList.add("hidden");
+
+  document.getElementById("season-admin-message").textContent = "";
+}
+
+// Player selector
 document.getElementById("season-admin-player-select")
-  .addEventListener("change", () => {
-    const stageSelect = document.getElementById("season-admin-stage-select");
-
-    stageSelect.disabled = !document.getElementById("season-admin-player-select").value;
-
-    if (!stageSelect.value) {
-      stageSelect.value = "p1";
-    }
-
-    renderSeasonAdminPrediction();
-  });
-
-document.getElementById("season-admin-stage-select")
   .addEventListener("change", renderSeasonAdminPrediction);
 
-document.getElementById("season-admin-edit-button")
-  .addEventListener("click", startSeasonAdminEdit);
+// P1 controls
+document.getElementById("season-admin-p1-edit-button")
+  .addEventListener("click", () => startSeasonAdminEdit("p1"));
 
-document.getElementById("season-admin-save-button")
-  .addEventListener("click", saveSeasonAdminPrediction);
+document.getElementById("season-admin-p1-save-button")
+  .addEventListener("click", () => saveSeasonAdminPrediction("p1"));
 
-document.getElementById("season-admin-cancel-button")
-  .addEventListener("click", () => {
-    document.getElementById("season-admin-edit-form").hidden = true;
+document.getElementById("season-admin-p1-cancel-button")
+  .addEventListener("click", () => cancelSeasonAdminEdit("p1"));
 
-    const editActions = document.getElementById("season-admin-edit-actions");
-    if (editActions) editActions.hidden = true;
+// R1 controls
+document.getElementById("season-admin-r1-edit-button")
+  .addEventListener("click", () => startSeasonAdminEdit("r1"));
 
-    seasonAdminEditing = false;
-    document.getElementById("season-admin-message").textContent = "";
+document.getElementById("season-admin-r1-save-button")
+  .addEventListener("click", () => saveSeasonAdminPrediction("r1"));
 
-    renderSeasonAdminPrediction();
-  });
+document.getElementById("season-admin-r1-cancel-button")
+  .addEventListener("click", () => cancelSeasonAdminEdit("r1"));
 
 function updateSeasonLockDisplay() {
   const p1Locked = seasonPredictionLocks.p1Locked;
