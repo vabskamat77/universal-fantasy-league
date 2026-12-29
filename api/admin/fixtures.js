@@ -653,16 +653,14 @@ if (duplicateFixture) {
       }
 
       const [
-        teamsSnapshot,
-        venuesSnapshot,
-        timesSnapshot,
-        squadsSnapshot
-      ] = await Promise.all([
-        db.collection("fixtureTeams").get(),
-        db.collection("fixtureVenues").get(),
-        db.collection("fixtureStartTimes").get(),
-        db.collection("teamSquads").get()
-      ]);
+  teamsSnapshot,
+  venuesSnapshot,
+  squadsSnapshot
+] = await Promise.all([
+  db.collection("fixtureTeams").get(),
+  db.collection("fixtureVenues").get(),
+  db.collection("teamSquads").get()
+]);
 
       const savedTeams = teamsSnapshot.docs.map(doc =>
         String(doc.data().name || "").trim()
@@ -670,10 +668,6 @@ if (duplicateFixture) {
 
       const savedVenues = venuesSnapshot.docs.map(doc =>
         String(doc.data().name || "").trim()
-      );
-
-      const savedStartTimes = timesSnapshot.docs.map(doc =>
-        String(doc.data().time || "").trim()
       );
 
       const savedSquads = squadsSnapshot.docs.map(doc => {
@@ -691,10 +685,6 @@ if (duplicateFixture) {
 
       if (!savedVenues.includes(venue)) {
         badRequest("Select a venue from the saved Venue Names settings.");
-      }
-
-      if (!savedStartTimes.includes(startTime)) {
-        badRequest("Select a start time from the saved Match Start Times settings.");
       }
 
      // Check the existing fixture before validating match results.
