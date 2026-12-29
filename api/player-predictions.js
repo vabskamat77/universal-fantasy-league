@@ -579,13 +579,62 @@ if (powerplayUsed >= powerplayLimit) {
       });
     }
 
-    updates.matchId = matchId;
-    updates.playerId = decoded.playerId;
-    updates.updatedAt = admin.firestore.FieldValue.serverTimestamp();
+   updates.matchId = matchId;
+updates.playerId = decoded.playerId;
+updates.updatedAt = admin.firestore.FieldValue.serverTimestamp();
 
-    await predictionRef.set(updates, { merge: true });
+// Save atomically while rechecking the latest fixture lock.
+const saveResult = await db.runTransaction(async transaction => {
+  const latestFixtureDoc = await transaction.get(
+    db.collection("fixtures").doc(matchId)
+  );
 
-    const response = { message: "Prediction saved successfully." };
+  if (!latestFixtureDoc.exists) {
+    return { error: "Match not found." };
+  }
+
+  const latestFixture = latestFixtureDoc.data();
+
+  if (includesWinnerMomPP) {
+    const override = latestFixture.lockWinnerMomPPOverride;
+
+    const startTimestamp = getMatchTimestampIST(
+      latestFixture.date,
+      latestFixture.startTime
+    );
+
+    const manuallyUnlocked =
+      override === "unlocked" &&
+      ["Scheduled", "Live"].includes(latestFixture.status);
+
+    const manuallyLocked = override === "locked";
+
+    const automaticallyLocked =
+      latestFixture.lockWinnerMomPP === true ||
+      latestFixture.status !== "Scheduled" ||
+      Date.now() >= startTimestamp;
+
+    if (
+      latestFixture.status === "Completed" ||
+      manuallyLocked ||
+      (!manuallyUnlocked && automaticallyLocked)
+    ) {
+      return {
+        error: "Winner, Man of the Match, Impact Player and Powerplay predictions are locked."
+      };
+    }
+  }
+
+  transaction.set(predictionRef, updates, { merge: true });
+
+  return { saved: true };
+});
+
+if (saveResult.error) {
+  return res.status(400).json({ error: saveResult.error });
+}
+
+const response = { message: "Prediction saved successfully." };
 
     if (Object.prototype.hasOwnProperty.call(updates, "winner")) {
       response.winner = updates.winner;
