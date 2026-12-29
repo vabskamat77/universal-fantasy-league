@@ -2663,12 +2663,8 @@ async function loadFixtures() {
 
       details.append(title, info);
 
-      const edit = makeActionButton(
-        "Edit",
-        "quiet-button",
-        () => showFixtureForm(fixture)
-      );
-
+      const edit = makeActionButton("Edit","quiet-button",() => showFixtureForm(fixture));
+      const refresh = makeActionButton("Refresh", "quiet-button", () => refreshFixture(fixture));
       const lockWinnerMomPP = makeActionButton(
         fixture.lockWinnerMomPP === true
           ? "Unlock Winner/MOM/PP"
@@ -2713,6 +2709,7 @@ if (fixture.lockScore === true) {
       card.append(
         details,
         edit,
+        refresh,
         lockWinnerMomPP,
         lockScore
       );
@@ -2748,6 +2745,26 @@ async function updateFixtureLock(fixture, field, locked) {
   }
 }
 
+async function refreshFixture(fixture) {
+  if (!confirm("Are you sure you want to reset this fixture?")) {
+    return;
+  }
+
+  try {
+    await api("/api/admin/fixtures", {
+      method: "POST",
+      body: JSON.stringify({
+        action: "refresh",
+        id: fixture.id
+      })
+    });
+
+    alert("Fixture refreshed successfully.");
+    await loadFixtures();
+  } catch (error) {
+    alert(error.message || "Unable to refresh fixture.");
+  }
+}
 
 // --------------------------------------------------
 // SAVE OR UPDATE FIXTURE
