@@ -81,6 +81,28 @@ async function loadSeasonPredictionLocks() {
       r1Locked: result.r1Locked === true
     };
 
+    updateSeasonLockDisplay();
+
+    message.textContent = "Lock status loaded successfully.";
+    message.className = "message success";
+
+  } catch (error) {
+    p1Status.textContent = "Unable to load lock status.";
+    r1Status.textContent = "Unable to load lock status.";
+
+    p1Button.textContent = "Unavailable";
+    r1Button.textContent = "Unavailable";
+
+    message.textContent = error.message;
+    message.className = "message";
+
+  } finally {
+    p1Button.disabled = false;
+    r1Button.disabled = false;
+  }
+}
+
+
     let seasonAdminData = null;
 let seasonAdminTeams = [];
 let seasonAdminEditing = false;
@@ -380,27 +402,6 @@ document.getElementById("season-admin-cancel-button")
 
     renderSeasonAdminPrediction();
   });
-    
-    updateSeasonLockDisplay();
-
-    message.textContent = "Lock status loaded successfully.";
-    message.className = "message success";
-
-  } catch (error) {
-    p1Status.textContent = "Unable to load lock status.";
-    r1Status.textContent = "Unable to load lock status.";
-
-    p1Button.textContent = "Unavailable";
-    r1Button.textContent = "Unavailable";
-
-    message.textContent = error.message;
-    message.className = "message";
-
-  } finally {
-    p1Button.disabled = false;
-    r1Button.disabled = false;
-  }
-}
 
 function updateSeasonLockDisplay() {
   const p1Locked = seasonPredictionLocks.p1Locked;
