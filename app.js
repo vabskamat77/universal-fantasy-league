@@ -26,6 +26,7 @@ const loginForm = document.querySelector("#login-form");
 const loginButton = document.querySelector("#login-button");
 const loginMessage = document.querySelector("#login-message");
 const playerSelect = document.querySelector("#player-name");
+
 // PAST RESULTS ELEMENTS
 const resultsMatchSelect = document.querySelector("#results-match-select");
 const resultsPlayerSelect = document.querySelector("#results-player-select");
@@ -51,6 +52,10 @@ function updateSavedPrediction(displayId, buttonId, value, isSaved) {
   display.textContent = isSaved ? String(value) : "";
   button.textContent = isSaved ? "Change/Update" : "Submit";
 }
+
+// ALL PLAYER PREDICTIONS ELEMENTS
+const allPredictionsMatchSelect = document.querySelector("#all-predictions-match-select");
+const allPredictionsContent = document.querySelector("#all-predictions-content");
 
 
 // ------------------------------
@@ -265,9 +270,9 @@ document.querySelectorAll("[data-results-tab]").forEach(button => {
       tab.classList.toggle("active", tab === button);
     });
 
-    document.querySelectorAll(".results-subtab-panel").forEach(panel => {
-      panel.classList.add("hidden");
-    });
+document.querySelectorAll(".results-subtab").forEach(panel => {
+  panel.classList.add("hidden");
+});
 
     const selectedPanel = document.querySelector(
       `#results-subtab-${selectedTab}`
@@ -1563,6 +1568,161 @@ async function loadPastResultsOptions() {
   }
 }
 
+// LOAD MATCH OPTIONS FOR ALL PLAYER PREDICTIONS
+async function loadAllPredictionsOptions() {
+  if (!allPredictionsMatchSelect) return;
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-past-results?view=allPredictions`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load matches.");
+    }
+
+    allPredictionsMatchSelect.innerHTML =
+      '<option value="">Select a match</option>';
+
+    (result.fixtures || []).forEach(fixture => {
+      const option = document.createElement("option");
+
+      option.value = fixture.id;
+
+      option.textContent =
+        `${fixture.team1 || ""} vs ${fixture.team2 || ""} — ${fixture.status || ""}`;
+
+      allPredictionsMatchSelect.appendChild(option);
+    });
+
+  } catch (error) {
+    console.error("Error loading all-player prediction matches:", error);
+
+    allPredictionsMatchSelect.innerHTML =
+      '<option value="">Unable to load matches</option>';
+  }
+}
+
+// LOAD ALL PLAYERS' PREDICTIONS FOR SELECTED MATCH
+async function loadAllPredictionsForMatch() {
+  const fixtureId = allPredictionsMatchSelect.value;
+
+  if (!fixtureId) {
+    allPredictionsContent.textContent =
+      "Select a match to view player predictions.";
+    return;
+  }
+
+  allPredictionsContent.textContent = "Loading player predictions...";
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE}/api/player-past-results?view=allPredictions&fixtureId=${encodeURIComponent(fixtureId)}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load player predictions.");
+    }
+
+    const visibility = result.visibility || {};
+
+    const table = document.createElement("table");
+    table.className = "all-predictions-table";
+
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+
+    ["Player Name", "Winner", "MOM", "Score", "PP"].forEach(label => {
+      const th = document.createElement("th");
+      th.textContent = label;
+      headerRow.appendChild(th);
+    });
+
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+
+    (result.players || []).forEach(player => {
+      const row = document.createElement("tr");
+
+      function addCell(value) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      }
+
+      addCell(player.playerName || "Unknown Player");
+
+      addCell(
+        visibility.winner
+          ? (player.winner || "No Prediction")
+          : "Hidden until locked"
+      );
+
+      addCell(
+        visibility.mom
+          ? (player.mom || "No Prediction")
+          : "Hidden until locked"
+      );
+
+      addCell(
+        visibility.score
+          ? (player.score ?? "No Prediction")
+          : "Hidden until locked"
+      );
+
+      addCell(
+        visibility.powerplay
+          ? (
+              player.powerplay === null || player.powerplay === undefined
+                ? "No Prediction"
+                : player.powerplay
+                  ? "Yes"
+                  : "No"
+            )
+          : "Hidden until locked"
+      );
+
+      tbody.appendChild(row);
+    });
+
+    table.appendChild(tbody);
+
+    allPredictionsContent.innerHTML = "";
+
+    if (!result.players || result.players.length === 0) {
+      allPredictionsContent.textContent =
+        "No active players found.";
+      return;
+    }
+
+    allPredictionsContent.appendChild(table);
+
+  } catch (error) {
+    console.error("All-player predictions loading error:", error);
+    allPredictionsContent.textContent = error.message;
+  }
+}
 
 async function loadSelectedPastResult() {
   const fixtureId = resultsMatchSelect.value;
@@ -1738,6 +1898,10 @@ resultsPlayerSelect.addEventListener(
   loadSelectedPastResult
 );
 
+allPredictionsMatchSelect.addEventListener(
+  "change",
+  loadAllPredictionsForMatch
+);
 
 // ------------------------------
 // LOAD PLAYER DASHBOARD
@@ -1950,6 +2114,7 @@ async function loadDashboard() {
     showDashboard(playerName);
 
     await loadPastResultsOptions();
+    await loadAllPredictionsOptions();
 
     // Use all available Scheduled matches.
     availableFixtures = Array.isArray(result.fixtures)
