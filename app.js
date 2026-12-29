@@ -256,6 +256,29 @@ if (selectedTab === "season-predictions" && auth.currentUser) {
   });
 });
 
+// PREDICTIONS & RESULTS SUB-TAB NAVIGATION
+document.querySelectorAll("[data-results-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+    const selectedTab = button.dataset.resultsTab;
+
+    document.querySelectorAll("[data-results-tab]").forEach(tab => {
+      tab.classList.toggle("active", tab === button);
+    });
+
+    document.querySelectorAll(".results-subtab-panel").forEach(panel => {
+      panel.classList.add("hidden");
+    });
+
+    const selectedPanel = document.querySelector(
+      `#results-subtab-${selectedTab}`
+    );
+
+    if (selectedPanel) {
+      selectedPanel.classList.remove("hidden");
+    }
+  });
+});
+
 // ------------------------------
 // SEASON PREDICTIONS – P1 / R1
 // ------------------------------
