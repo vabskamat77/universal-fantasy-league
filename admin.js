@@ -102,8 +102,7 @@ async function loadSeasonPredictionLocks() {
   }
 }
 
-
-    let seasonAdminData = null;
+let seasonAdminData = null;
 let seasonAdminTeams = [];
 let seasonAdminEditing = false;
 
@@ -149,6 +148,7 @@ async function loadSeasonAdminData() {
     }
 
     stageSelect.disabled = !playerSelect.value;
+    renderSeasonAdminPrediction();
     message.textContent = "";
 
   } catch (error) {
