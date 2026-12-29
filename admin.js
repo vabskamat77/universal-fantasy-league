@@ -1141,6 +1141,19 @@ function getCompletedScoringFixtures() {
     );
 }
 
+function getViewablePredictionFixtures() {
+  if (!scoringData) return [];
+
+  return scoringData.fixtures
+    .filter(fixture =>
+      fixture.status === "Scheduled" ||
+      fixture.status === "Completed"
+    )
+    .sort((a, b) =>
+      Number(a.matchNumber) - Number(b.matchNumber)
+    );
+}
+
 async function loadPlayerScoringData(playerId) {
   const fixtureSelect = $("#scoring-fixture-select");
   const list = $("#scoring-fixtures-list");
@@ -1173,11 +1186,11 @@ async function loadPlayerScoringData(playerId) {
     const fixtureSettings = await api("/api/admin/fixture-settings");
     scoringSquads = fixtureSettings.squads || [];
 
-    const completed = getCompletedScoringFixtures();
+    const viewable = getViewablePredictionFixtures();
 
     fixtureSelect.innerHTML = '<option value="">Select match</option>';
 
-    completed.slice().reverse().forEach(fixture => {
+    viewable.slice().reverse().forEach(fixture => {
       const option = document.createElement("option");
       option.value = fixture.id;
       option.textContent =
@@ -1188,9 +1201,9 @@ async function loadPlayerScoringData(playerId) {
 
     fixtureSelect.disabled = false;
 
-    if (!completed.length) {
+    if (!viewable.length) {
       list.innerHTML =
-        '<p class="muted">No completed matches with complete results found.</p>';
+        '<p class="muted">No Scheduled or Completed matches found.</p>';
     } else {
       list.innerHTML =
         '<p class="muted">Select a match to view this player’s predictions.</p>';
