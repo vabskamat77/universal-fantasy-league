@@ -133,6 +133,10 @@ async function loadSeasonAdminData() {
     ]);
 
     seasonAdminData = scoring;
+    console.log(
+  "Season Predictions API data:",
+  scoring.seasonPredictions
+);
 
     seasonAdminTeams = Array.isArray(fixtureSettings.teams)
       ? fixtureSettings.teams.map(team => team.name)
