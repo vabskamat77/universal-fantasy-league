@@ -125,15 +125,19 @@ module.exports = async (req, res) => {
       };
     });
 
-   const scheduledFixtures = fixtures
+const scheduledFixtures = fixtures
   .filter(fixture =>
     fixture.status === "Scheduled" &&
-    fixture.startTimestamp !== null &&
-    fixture.startTimestamp >= now
+    fixture.startTimestamp !== null
   )
   .sort((a, b) =>
     Number(a.matchNumber) - Number(b.matchNumber)
   );
+
+const upcomingFixtures = scheduledFixtures
+  .filter(fixture => fixture.startTimestamp >= now);
+
+const nextFixture = upcomingFixtures[0] || null;
 
 function getFixtureSquads(fixture) {
   const result = {
@@ -162,8 +166,6 @@ function getFixtureSquads(fixture) {
 
   return result;
 }
-
-const nextFixture = scheduledFixtures[0] || null;
 
 const fixturesWithSquads = scheduledFixtures.map(fixture => ({
   id: fixture.id,
