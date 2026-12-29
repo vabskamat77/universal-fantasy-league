@@ -184,7 +184,10 @@ module.exports = async (req, res) => {
         );
 
       // Score has its own independent lock.
-      const scoreLocked = fixture.lockScore === true;
+      // It also becomes visible automatically when the match is completed.
+      const scoreLocked =
+        fixture.lockScore === true ||
+        fixture.status === "Completed";
 
       // Retrieve every active player's prediction.
       const predictionRefs = players.map(player =>
