@@ -757,3 +757,45 @@ select optgroup {
     padding: 9px;
   }
 }
+
+/* --------------------------------
+   ADMIN - PLAYER SEASON PREDICTIONS
+-------------------------------- */
+
+#tab-season-predictions .scoring-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+#tab-season-predictions .scoring-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #cbd2dc;
+  border-radius: 8px;
+  background: #fff;
+}
+
+#tab-season-predictions .scoring-card h3,
+#tab-season-predictions .scoring-card h4 {
+  color: var(--navy);
+}
+
+#tab-season-predictions .scoring-card select {
+  width: 100%;
+}
+
+#tab-season-predictions .scoring-card .admin-form {
+  max-width: 100%;
+}
+
+#tab-season-predictions #season-admin-penalty-display {
+  line-height: 1.7;
+}
+
+@media (max-width: 600px) {
+  #tab-season-predictions .scoring-grid {
+    grid-template-columns: 1fr;
+  }
+}
