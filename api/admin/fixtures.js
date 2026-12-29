@@ -442,10 +442,143 @@ module.exports = async (req, res) => {
     }
 
     // POST / PUT: CREATE OR UPDATE FIXTURE
-    if (req.method === "POST" || req.method === "PUT") {
-      const body = req.body || {};
+  
+if (req.method === "POST" || req.method === "PUT") {
+  const body = req.body || {};
 
-      const matchNumber = Number(body.matchNumber);
+  // POST: REFRESH / RESET AN EXISTING FIXTURE
+  if (req.method === "POST" && body.action === "refresh") {
+    const id = String(body.id || "").trim();
+
+    if (!id) {
+      badRequest("Fixture ID is required.");
+    }
+
+    const fixtureRef = collection.doc(id);
+    const FieldValue = admin.firestore.FieldValue;
+
+    const result = await db.runTransaction(async transaction => {
+      const [
+        fixtureSnapshot,
+        predictionsSnapshot,
+        scoresSnapshot,
+        usageSnapshot
+      ] = await Promise.all([
+        transaction.get(fixtureRef),
+
+        transaction.get(
+          db.collection("predictions")
+            .where("matchId", "==", id)
+        ),
+
+        transaction.get(
+          db.collection("playerScores")
+            .where("matchId", "==", id)
+        ),
+
+        transaction.get(
+          db.collection("playerPowerplayUsage")
+            .where("fixtureIds", "array-contains", id)
+        )
+      ]);
+
+if (!fixtureSnapshot.exists) {
+  const error = new Error("Fixture not found.");
+  error.statusCode = 404;
+  throw error;
+}
+      
+      // Delete all predictions belonging to this fixture.
+      predictionsSnapshot.docs.forEach(doc => {
+        transaction.delete(doc.ref);
+      });
+
+      // Delete all calculated scores, including manual overrides.
+      scoresSnapshot.docs.forEach(doc => {
+        transaction.delete(doc.ref);
+      });
+
+      // Refund Powerplay usage consumed by this fixture only.
+      let powerplaysRefunded = 0;
+
+      usageSnapshot.docs.forEach(doc => {
+        const usage = doc.data();
+
+        const fixtureIds = Array.isArray(usage.fixtureIds)
+          ? usage.fixtureIds
+          : [];
+
+        if (!fixtureIds.includes(id)) {
+          return;
+        }
+
+        const usedCount = Number(usage.usedCount || 0);
+
+        transaction.update(doc.ref, {
+          usedCount: Math.max(0, usedCount - 1),
+          fixtureIds: fixtureIds.filter(
+            fixtureId => fixtureId !== id
+          ),
+          updatedAt: FieldValue.serverTimestamp()
+        });
+
+        powerplaysRefunded++;
+      });
+
+      // Reset the existing fixture without changing its Match Number.
+      transaction.update(fixtureRef, {
+        team1: "",
+        team2: "",
+        date: "",
+        startTime: "",
+        venue: "",
+
+        status: "Planned",
+
+        winningTeam: "",
+        innings1: {
+          team: "",
+          runs: null
+        },
+        manOfTheMatch: "",
+
+        impactPlayer1: {
+          player: "",
+          runs: null,
+          wickets: null
+        },
+
+        impactPlayer2: {
+          player: "",
+          runs: null,
+          wickets: null
+        },
+
+        lockWinnerMomPP: false,
+        lockScore: false,
+
+        lockWinnerMomPPOverride: FieldValue.delete(),
+
+        updatedAt: FieldValue.serverTimestamp()
+      });
+
+      return {
+        predictionsDeleted: predictionsSnapshot.size,
+        scoresDeleted: scoresSnapshot.size,
+        powerplaysRefunded
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      id,
+      message: "Fixture refreshed successfully.",
+      ...result
+    });
+  }
+
+  const matchNumber = Number(body.matchNumber);
+
       const team1 = String(body.team1 || "").trim();
       const team2 = String(body.team2 || "").trim();
       const date = String(body.date || "").trim();
