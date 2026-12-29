@@ -1872,18 +1872,7 @@ async function displaySelectedFixture(fixture) {
     `Match ${fixture.matchNumber} selected. Your predictions are loaded.`;
 }
 
-
-// Future Matches button.
-document
-  .querySelector("#future-matches-button")
-  .addEventListener("click", () => {
-    const dropdown = document.querySelector("#future-matches-dropdown");
-
-    dropdown.classList.toggle("hidden");
-  });
-
-
-// Future Matches dropdown selection.
+// Scheduled Match dropdown selection.
 document
   .querySelector("#future-match-select")
   .addEventListener("change", async event => {
@@ -1893,13 +1882,8 @@ document
 
     if (!fixture) return;
 
-    document
-      .querySelector("#future-matches-dropdown")
-      .classList.add("hidden");
-
     await displaySelectedFixture(fixture);
   });
-
 
 // Main dashboard loader.
 async function loadDashboard() {
@@ -1953,8 +1937,6 @@ async function loadDashboard() {
       (a, b) => Number(a.matchNumber) - Number(b.matchNumber)
     );
 
-    const futureButton = document.querySelector("#future-matches-button");
-    const futureDropdown = document.querySelector("#future-matches-dropdown");
     const futureSelect = document.querySelector("#future-match-select");
 
     futureSelect.innerHTML =
@@ -1969,14 +1951,6 @@ async function loadDashboard() {
 
       futureSelect.appendChild(option);
     });
-
-    // Show Future Matches only when multiple matches are available.
-    futureButton.classList.toggle(
-      "hidden",
-      availableFixtures.length <= 1
-    );
-
-    futureDropdown.classList.add("hidden");
 
     if (availableFixtures.length === 0) {
       currentFixture = null;
