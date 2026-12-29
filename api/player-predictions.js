@@ -367,10 +367,35 @@ return res.status(200).json({
     : null,
   powerplayUsed,
   powerplayLimit,
-powerplayRemaining: Math.max(0, powerplayLimit - powerplayUsed),
-powerplayAvailable: powerplayUsed < powerplayLimit,
-  lockWinnerMomPP: fixture.lockWinnerMomPP === true,
+  powerplayRemaining: Math.max(0, powerplayLimit - powerplayUsed),
+  powerplayAvailable: powerplayUsed < powerplayLimit,
+  
+  lockWinnerMomPP: (() => {
+    const override = fixture.lockWinnerMomPPOverride;
+    const startTimestamp = getMatchTimestampIST(
+      fixture.date,
+      fixture.startTime
+    );
+
+    if (fixture.status === "Completed") return true;
+    if (override === "locked") return true;
+
+    if (
+      override === "unlocked" &&
+      ["Scheduled", "Live"].includes(fixture.status)
+    ) {
+      return false;
+    }
+
+    return (
+      fixture.lockWinnerMomPP === true ||
+      fixture.status !== "Scheduled" ||
+      Date.now() >= startTimestamp
+    );
+  })(),
+  
   lockScore: fixture.lockScore === true
+  
 });
     }  
 const body = req.body || {};
@@ -384,11 +409,35 @@ const includesWinnerMomPP =
 const includesScore =
   Object.prototype.hasOwnProperty.call(body, "score");
 
-// Enforce administrator-controlled locks before processing any updates.
-if (includesWinnerMomPP && fixture.lockWinnerMomPP === true) {
-  return res.status(400).json({
-    error: "Winner, Man of the Match and Powerplay predictions are locked by the administrator."
-  });
+// Enforce automatic scheduled-time lock and administrator overrides.
+if (includesWinnerMomPP) {
+  const override = fixture.lockWinnerMomPPOverride;
+
+  const startTimestamp = getMatchTimestampIST(
+    fixture.date,
+    fixture.startTime
+  );
+
+  const manuallyUnlocked =
+    override === "unlocked" &&
+    ["Scheduled", "Live"].includes(fixture.status);
+
+  const manuallyLocked = override === "locked";
+
+  const automaticallyLocked =
+    fixture.lockWinnerMomPP === true ||
+    fixture.status !== "Scheduled" ||
+    Date.now() >= startTimestamp;
+
+  if (
+    fixture.status === "Completed" ||
+    manuallyLocked ||
+    (!manuallyUnlocked && automaticallyLocked)
+  ) {
+    return res.status(400).json({
+      error: "Winner, Man of the Match, Impact Player and Powerplay predictions are locked."
+    });
+  }
 }
 
 if (includesScore && fixture.lockScore === true) {
@@ -415,32 +464,6 @@ const updates = {};
       }
 
       updates.score = Number(rawScore);
-    }
-
-    // Winner and Man of the Match remain locked after match start.
-const includesLockedPrediction =
-  Object.prototype.hasOwnProperty.call(body, "winner") ||
-  Object.prototype.hasOwnProperty.call(body, "mom") ||
-  Object.prototype.hasOwnProperty.call(body, "impactPlayer") ||
-  Object.prototype.hasOwnProperty.call(body, "powerplay");
-
-    if (includesLockedPrediction) {
-      if (fixture.status !== "Scheduled") {
-        return res.status(400).json({
-          error: "Predictions are closed for this match."
-        });
-      }
-
-      const startTimestamp = getMatchTimestampIST(
-        fixture.date,
-        fixture.startTime
-      );
-
-      if (Date.now() >= startTimestamp) {
-        return res.status(400).json({
-          error: "The match has started. Winner and Man of the Match predictions are now locked."
-        });
-      }
     }
 
     if (Object.prototype.hasOwnProperty.call(body, "winner")) {
