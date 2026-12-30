@@ -889,3 +889,19 @@ select optgroup {
 .past-results-summary-table td:nth-child(3) {
   font-weight: 400;
 }
+/* ALL PREDICTIONS - COLUMN WIDTHS */
+
+.all-predictions-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.all-predictions-table th:first-child,
+.all-predictions-table td:first-child {
+  width: 28%;
+}
+
+.all-predictions-table th:not(:first-child),
+.all-predictions-table td:not(:first-child) {
+  width: 18%;
+}
