@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#101b35">
   <title>UFL Admin</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 <body>
 <main class="shell">
@@ -867,9 +868,18 @@
     </select>
   </div>
 
+  <button
+    type="button"
+    id="copy-admin-standings-image"
+    class="primary-button"
+    style="margin: 12px 0;">
+    Copy Table
+  </button>
+
   <div id="standings-content">
     <p class="muted">Loading standings...</p>
   </div>
+  
 </section>
  
   </section>
