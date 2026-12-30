@@ -1875,6 +1875,70 @@ allPredictionsMatchSelect.addEventListener(
   loadAllPredictionsForMatch
 );
 
+const copyPredictionsImageButton = document.querySelector(
+  "#copy-predictions-image"
+);
+
+copyPredictionsImageButton.addEventListener("click", async () => {
+  const table = allPredictionsContent.querySelector("table");
+
+  if (!table) {
+    alert("Please select a match and wait for the predictions table to load.");
+    return;
+  }
+
+  if (!window.html2canvas) {
+    alert("Image capture is unavailable. Please refresh the page and try again.");
+    return;
+  }
+
+  if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
+    alert("Your browser does not support copying images. Please use Chrome or Edge.");
+    return;
+  }
+
+  const originalText = copyPredictionsImageButton.textContent;
+
+  copyPredictionsImageButton.disabled = true;
+  copyPredictionsImageButton.textContent = "Copying...";
+
+  try {
+    const canvas = await window.html2canvas(table, {
+      backgroundColor: "#ffffff",
+      scale: 2
+    });
+
+    const blob = await new Promise(resolve => {
+      canvas.toBlob(resolve, "image/png");
+    });
+
+    if (!blob) {
+      throw new Error("Unable to create table image.");
+    }
+
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        "image/png": blob
+      })
+    ]);
+
+    copyPredictionsImageButton.textContent = "Copied!";
+
+    setTimeout(() => {
+      copyPredictionsImageButton.textContent = originalText;
+      copyPredictionsImageButton.disabled = false;
+    }, 2000);
+
+  } catch (error) {
+    console.error("Copy predictions image error:", error);
+
+    alert("Unable to copy the table image. Please check clipboard permissions and try again.");
+
+    copyPredictionsImageButton.textContent = originalText;
+    copyPredictionsImageButton.disabled = false;
+  }
+});
+
 // ------------------------------
 // LOAD PLAYER DASHBOARD
 // ------------------------------
