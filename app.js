@@ -1879,6 +1879,132 @@ const copyPredictionsImageButton = document.querySelector(
   "#copy-predictions-image"
 );
 
+// COPY PLAYER PAST RESULTS AS IMAGE
+document.querySelector("#copy-past-results-image")
+  .addEventListener("click", async function () {
+    const button = this;
+    const content = document.querySelector("#past-results-content");
+
+    if (!content || !content.querySelector("table")) {
+      alert("Please load a completed match result first.");
+      return;
+    }
+
+    if (!window.html2canvas) {
+      alert("Image capture library is not available.");
+      return;
+    }
+
+    if (!navigator.clipboard || !window.ClipboardItem) {
+      alert("Your browser does not support copying images to the clipboard.");
+      return;
+    }
+
+    const originalText = button.textContent;
+    button.textContent = "Copying...";
+    button.disabled = true;
+
+    try {
+      const canvas = await window.html2canvas(content, {
+        backgroundColor: "#ffffff",
+        scale: 2
+      });
+
+      const blob = await new Promise(resolve =>
+        canvas.toBlob(resolve, "image/png")
+      );
+
+      if (!blob) {
+        throw new Error("Unable to create the image.");
+      }
+
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": blob })
+      ]);
+
+      button.textContent = "Copied!";
+    } catch (error) {
+      console.error("Copy Results image error:", error);
+      alert("Unable to copy the results image. Please try again.");
+      button.textContent = originalText;
+    } finally {
+      button.disabled = false;
+
+      if (button.textContent === "Copying...") {
+        button.textContent = originalText;
+      }
+
+      if (button.textContent === "Copied!") {
+        setTimeout(() => {
+          button.textContent = originalText;
+        }, 2000);
+      }
+    }
+  });
+
+// COPY PLAYER STANDINGS AS IMAGE
+document.querySelector("#copy-player-standings-image")
+  .addEventListener("click", async function () {
+    const button = this;
+    const content = document.querySelector("#standings-content");
+
+    if (!content || !content.querySelector("table")) {
+      alert("Standings are not available yet.");
+      return;
+    }
+
+    if (!window.html2canvas) {
+      alert("Image capture library is not available.");
+      return;
+    }
+
+    if (!navigator.clipboard || !window.ClipboardItem) {
+      alert("Your browser does not support copying images to the clipboard.");
+      return;
+    }
+
+    const originalText = button.textContent;
+    button.textContent = "Copying...";
+    button.disabled = true;
+
+    try {
+      const canvas = await window.html2canvas(content, {
+        backgroundColor: "#ffffff",
+        scale: 2
+      });
+
+      const blob = await new Promise(resolve =>
+        canvas.toBlob(resolve, "image/png")
+      );
+
+      if (!blob) {
+        throw new Error("Unable to create the image.");
+      }
+
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": blob })
+      ]);
+
+      button.textContent = "Copied!";
+    } catch (error) {
+      console.error("Copy Standings image error:", error);
+      alert("Unable to copy the standings image. Please try again.");
+      button.textContent = originalText;
+    } finally {
+      button.disabled = false;
+
+      if (button.textContent === "Copying...") {
+        button.textContent = originalText;
+      }
+
+      if (button.textContent === "Copied!") {
+        setTimeout(() => {
+          button.textContent = originalText;
+        }, 2000);
+      }
+    }
+  });
+
 copyPredictionsImageButton.addEventListener("click", async () => {
   const table = allPredictionsContent.querySelector("table");
 
