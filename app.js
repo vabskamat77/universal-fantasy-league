@@ -1646,7 +1646,7 @@ async function loadAllPredictionsForMatch() {
     const visibility = result.visibility || {};
 
     const table = document.createElement("table");
-    table.className = "all-predictions-table";
+    table.className = "standings-table all-predictions-table";
 
     const thead = document.createElement("thead");
     const headerRow = document.createElement("tr");
