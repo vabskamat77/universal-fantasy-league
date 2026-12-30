@@ -1862,8 +1862,10 @@ $("#admin-login-form").addEventListener("submit", async event => {
       throw new Error("This account is not authorized as a UFL administrator.");
     }
 
-    showAdmin(true);
+     showAdmin(true);
     await loadPlayers();
+
+    document.querySelector('[data-tab="fixtures"]').click();
   } catch (error) {
     await signOut(auth);
     $("#admin-login-message").textContent = error.message;
@@ -2923,8 +2925,10 @@ onAuthStateChanged(auth, async user => {
     const token = await user.getIdTokenResult(true);
 
     if (token.claims.admin === true || token.claims.role === "admin") {
-      showAdmin(true);
+          showAdmin(true);
       await loadPlayers();
+
+      document.querySelector('[data-tab="fixtures"]').click();
     } else {
       await signOut(auth);
       showAdmin(false);
