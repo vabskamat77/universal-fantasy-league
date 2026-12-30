@@ -53,18 +53,18 @@
       </div>
       <button id="admin-logout" class="quiet-button">Log out</button>
     </div>
-
-    <nav class="admin-tabs" aria-label="Admin sections">
-      <button type="button" class="admin-tab active" data-tab="players">Players</button>
-      <button type="button" class="admin-tab" data-tab="fixtures">Fixtures</button>
-      <button type="button" class="admin-tab" data-tab="points">Points</button>
+    
+<nav class="admin-tabs" aria-label="Admin sections">
+  <button type="button" class="admin-tab active" data-tab="fixtures">Fixtures</button>
+  <button type="button" class="admin-tab" data-tab="players">Players</button>
+  <button type="button" class="admin-tab" data-tab="points">Points</button>
       <button type="button" class="admin-tab" data-tab="predictions">Predictions</button>
       <button type="button" class="admin-tab" data-tab="season-predictions">Season Predictions</button>
       <button type="button" class="admin-tab" data-tab="standings">Standings</button>
     </nav>
 
    <!-- PLAYERS -->
-<section id="tab-players" class="admin-tab-panel">
+<section id="tab-players" class="admin-tab-panel hidden">
 
   <h2>Player Management</h2>
   <p class="muted">
@@ -112,7 +112,7 @@
 </section>
 
     <!-- FIXTURES -->
-    <section id="tab-fixtures" class="admin-tab-panel hidden">
+    <section id="tab-fixtures" class="admin-tab-panel">
 
       <h2>Fixture Management</h2>
       <p class="muted">
