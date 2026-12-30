@@ -905,3 +905,17 @@ select optgroup {
 .all-predictions-table td:not(:first-child) {
   width: 18%;
 }
+
+/* ALL PREDICTIONS - NORMAL FONT FOR MOM COLUMN */
+
+.all-predictions-table th:nth-child(3),
+.all-predictions-table td:nth-child(3) {
+  font-weight: 400;
+}
+
+/* ALL PREDICTIONS - BOLD PLAYER NAME COLUMN */
+
+.all-predictions-table th:first-child,
+.all-predictions-table td:first-child {
+  font-weight: 700;
+}
