@@ -919,3 +919,303 @@ select optgroup {
 .all-predictions-table td:first-child {
   font-weight: 700;
 }
+
+
+/* ==========================================
+   UFL PLAYER PORTAL - COMPACT MAIN PAGE
+   ========================================== */
+
+/* Main match card */
+#player-tab-main .match-card {
+  padding: 14px 20px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+/* Match header */
+#player-tab-main .player-match-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  text-align: center;
+  margin: 0 0 18px;
+  padding: 2px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+#player-tab-main .match-header-main {
+  width: 100%;
+  text-align: center;
+}
+
+#player-tab-main .player-match-header .eyebrow {
+  color: #b42332;
+  font-size: 11px;
+  letter-spacing: .04em;
+  margin: 0 0 5px;
+}
+
+#player-tab-main .player-match-header h3 {
+  font-size: 22px;
+  margin: 4px 0;
+  color: var(--ink);
+}
+
+#player-tab-main #match-details {
+  font-size: 15px;
+  margin: 2px 0;
+}
+
+#player-tab-main .match-time-display {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  margin-top: 5px;
+}
+
+#player-tab-main .match-time-display p {
+  font-size: 14px;
+  margin: 2px 0;
+  color: var(--ink);
+}
+
+#player-tab-main .local-match-time {
+  margin-left: 12px;
+}
+
+#player-tab-main .match-selector {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 170px;
+  text-align: left;
+}
+
+#player-tab-main .match-selector label {
+  display: block;
+  font-size: 11px;
+  margin: 0 0 4px;
+}
+
+#player-tab-main .match-selector select {
+  min-height: 34px;
+  padding: 5px 28px 5px 8px;
+  font-size: 12px;
+}
+
+/* Prediction heading */
+#player-tab-main .prediction-section > h3 {
+  text-align: center;
+  font-size: 21px;
+  margin: 8px 0 14px;
+  padding: 4px 0 10px;
+  color: var(--navy);
+  border-bottom: 1px solid var(--line);
+}
+
+/* Horizontal prediction rows */
+#player-tab-main #prediction-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+#player-tab-main .prediction-item {
+  display: grid;
+  grid-template-columns: 27% minmax(0, 1fr) 160px;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 3px;
+  margin: 0;
+  padding: 7px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+#player-tab-main .prediction-item > label:first-child {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+
+#player-tab-main .prediction-item select,
+#player-tab-main .prediction-item input[type="number"] {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 32px 6px 10px;
+  border: 1px solid #333;
+  border-radius: 0;
+  background-color: white;
+  font-size: 15px;
+  text-align: center;
+}
+
+#player-tab-main .prediction-item input[type="number"] {
+  padding: 6px 10px;
+}
+
+#player-tab-main .prediction-item .saved-prediction {
+  display: none;
+  grid-column: 2;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 5px;
+  font-size: 12px;
+  border: 0;
+  background: transparent;
+}
+
+#player-tab-main .prediction-item .saved-prediction:not(:empty) {
+  display: block;
+}
+
+#player-tab-main .prediction-item button {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 12px;
+  margin: 0;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+/* Powerplay row */
+#player-tab-main .powerplay-input-area {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid #333;
+  background: white;
+  padding: 4px 8px;
+}
+
+#player-tab-main .powerplay-checkbox {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+}
+
+#player-tab-main .powerplay-checkbox input {
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  margin: 0;
+}
+
+#player-tab-main #powerplays-remaining {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Bottom comments */
+#player-tab-main .player-bottom-section {
+  display: block;
+  margin-top: 18px;
+}
+
+#player-tab-main .player-comments {
+  padding: 9px 12px;
+  min-height: 42px;
+  border: 1px solid #333;
+  border-radius: 0;
+  background: white;
+  text-align: center;
+}
+
+#player-tab-main .player-comments h4 {
+  margin: 0 0 5px;
+}
+
+#player-tab-main .player-comments .message {
+  margin: 2px 0;
+  font-size: 13px;
+}
+
+/* Tablet and mobile */
+@media (max-width: 700px) {
+
+  #player-tab-main .player-match-header {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #player-tab-main .match-selector {
+    position: static;
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto;
+  }
+
+  #player-tab-main .prediction-item {
+    grid-template-columns: 35% minmax(0, 1fr) 90px;
+    column-gap: 7px;
+  }
+
+  #player-tab-main .prediction-item > label:first-child {
+    font-size: 13px;
+  }
+
+  #player-tab-main .prediction-item button {
+    font-size: 12px;
+    padding: 7px 5px;
+  }
+
+  #player-tab-main .prediction-item select,
+  #player-tab-main .prediction-item input[type="number"] {
+    font-size: 13px;
+  }
+
+  #player-tab-main #powerplays-remaining {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+
+  #player-tab-main .match-card {
+    padding: 12px 9px;
+  }
+
+  #player-tab-main .prediction-item {
+    grid-template-columns: 32% minmax(0, 1fr) 76px;
+    column-gap: 5px;
+    padding: 7px 0;
+  }
+
+  #player-tab-main .prediction-item > label:first-child {
+    font-size: 12px;
+  }
+
+  #player-tab-main .prediction-item button {
+    font-size: 11px;
+  }
+
+  #player-tab-main .local-match-time {
+    display: block;
+    margin: 3px 0 0;
+  }
+}
+
